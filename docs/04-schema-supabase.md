@@ -1,0 +1,47 @@
+# Schéma Supabase et sécurité (lot 1)
+
+Migrations : `supabase/migrations/`. Tests : `supabase/tests/`
+(`bash supabase/tests/run-local.sh` lance 75 vérifications sur un PostgreSQL jetable).
+
+**Statut : écrit et testé en local, jamais appliqué.** Aucun projet Supabase
+R-CONSTRUCT n'existe encore : le créer (région UE, coût) est une décision à prendre.
+
+## Ce qui est implémenté
+
+| Règle (source) | Mise en œuvre |
+|---|---|
+| 5 rôles dont sous-traitant (matrice de permissions) | type `app_role`, rôle stocké dans `profiles`, jamais choisi par le client |
+| Aucune suppression, archivage seul | colonne `archived`, aucun droit DELETE, trigger `no_delete` (bloque aussi un superutilisateur) |
+| `Visible_Client` à Non par défaut, publiable par le staff | défaut `false` + contrôle RLS et triggers |
+| Le client ne voit ni réserves nominatives, ni pointages, ni photos brutes | le client n'a **aucun** accès aux tables ; uniquement `portal_photos`, `portal_reserves` (levées + publiées), `portal_reports` (sans incidents ni effectif) |
+| Sous-traitant limité à son lot | `site_members.zone_id` ; photos/zones de son lot, réserves qui lui sont assignées |
+| Pointage : heure de référence serveur | `server_recorded_at` / `server_closed_at` posées par trigger ; le compagnon ne peut que clôturer ; un seul pointage ouvert par personne |
+| Levée de réserve horodatée et attribuée | trigger serveur (`levee_at`, `levee_by`), numéro de `version` |
+| Synchronisation hors ligne idempotente | `client_uuid` unique sur photos, réserves, rapports, pointages |
+| Traçabilité | `audit_log` écrit par triggers, lecture direction seule, immuable |
+| Révocation immédiate d'un accès | `profiles.actif = false` : toutes les politiques deviennent fausses |
+| Photos | bucket privé `photos`, dossier par chantier, objets immuables, lecture alignée sur la visibilité des tables |
+
+## Écarts entre documents à trancher
+
+1. **Géolocalisation.** Le cahier des charges collecte latitude/longitude (photos, check-in).
+   Le README de l'agence affirme que le pointage ne collecte pas de géolocalisation.
+   Les colonnes existent (facultatives). À décider avant toute activation : finalité,
+   consentement, AIPD.
+2. **Quatre ou cinq rôles.** Le README de l'agence omet le sous-traitant. Le schéma suit la matrice (5 rôles).
+3. **« Aucune suppression » et RGPD (effacement, purge de rétention).** Le trigger laisse
+   passer une purge seulement si une fonction dédiée pose `app.allow_purge = 'on'`.
+   Cette fonction reste à écrire, avec journalisation de chaque purge.
+
+## Hypothèses à valider (la matrice est ambiguë)
+
+- Le compagnon lit **toutes** les réserves de son chantier ; le sous-traitant seulement celles qui lui sont assignées.
+- Le compagnon lit toutes les photos de son chantier, mais seulement **ses** rapports et pointages.
+- Un rapport est visible du client dès que le conducteur l'a publié (`visible_client`), sans exiger `validated_by`.
+- Le compagnon ne voit pas les noms de ses collègues (matrice : Utilisateurs ❌). Une vue annuaire (nom, rôle) sera nécessaire pour afficher auteurs et assignés.
+
+## Pas encore couvert
+
+- Avancement par lot en pourcentage, jalons, documents contractuels du portail client (cahier des charges §5).
+- Contrôle de version optimiste : la colonne `version` s'incrémente, mais le refus d'une écriture périmée se fera dans l'API (lot 2).
+- Création des comptes (invitation, lien magique, OTP), purge EXIF, compression des photos, politique de rétention automatique (lots 2 et suivants).

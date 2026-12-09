@@ -1,0 +1,16 @@
+name: Tests RLS Supabase
+on:
+  pull_request:
+    paths: ['supabase/**']
+  push:
+    branches: [main]
+    paths: ['supabase/**']
+jobs:
+  rls:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer PostgreSQL 16
+        run: sudo apt-get update && sudo apt-get install -y postgresql-16
+      - name: Migrations et tests d'accès croisés
+        run: bash supabase/tests/run-local.sh
