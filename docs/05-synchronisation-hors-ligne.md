@@ -1,6 +1,6 @@
 # Synchronisation hors ligne (lot 2, première partie)
 
-Code : `src/sync/` (JavaScript ES modules, sans framework). Tests : `npm test` (22 tests).
+Code : `src/sync/` (JavaScript ES modules, sans framework). Tests : `npm test` (28 tests).
 
 **Statut : module autonome, non branché.** Le prototype (`app.js`) utilise toujours
 `localStorage`. Ce module sert à la migration PWA et se teste sans Supabase.
@@ -27,19 +27,20 @@ même action ne crée jamais de doublon.
 L'état (`en ligne`, `en attente`, `échecs`, `conflits`, `dernière synchro`) est lisible via
 `engine.status()` et `engine.onChange()` pour l'indicateur permanent de l'interface.
 
-## Adaptateur à écrire (lot 2, avec le projet Supabase)
+## Adaptateur Supabase
 
-Le moteur appelle trois fonctions, à brancher sur supabase-js :
+`src/sync/supabase-api.js` : `createSupabaseApi(supabase)` branche le moteur sur supabase-js v2
+(`storage.upload` sans écrasement, `insert`, `update ... match + eq('version')`). Il relève les
+erreurs `{ error }` de supabase-js en conservant code, détails et statut, pour que le moteur
+distingue coupure réseau, refus RLS, doublon de `client_uuid` et conflit de version.
 
 ```js
-uploadFile(path, data, contentType)                 // storage.from('photos').upload(path, data, { contentType })
-insertRow(table, row)                               // from(table).insert(row)         -> lever l'erreur si { error }
-updateRow(table, match, patch, { expectedVersion }) // from(table).update(patch).match({ ...match, version }).select('id')
-                                                    //   -> renvoyer { count: data.length }
+const engine = createSyncEngine({ queue, api: createSupabaseApi(supabase), isOnline: () => navigator.onLine });
 ```
 
-Cet adaptateur n'est pas encore écrit : il ne pourra être testé que contre un vrai projet.
-Les erreurs Supabase sont déjà classées (`errors.js`, testé sur les codes PostgreSQL et statuts HTTP).
+**Vérifié seulement contre un faux client** qui reproduit la forme des réponses de supabase-js.
+Il reste à le faire tourner contre un vrai projet Supabase (messages d'erreur exacts, comportement
+de la RLS sur `update`), ce qui attend la création du projet.
 
 ## Limites connues
 
