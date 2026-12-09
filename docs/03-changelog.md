@@ -11,6 +11,16 @@ Entrées les plus récentes en haut.
 
 ---
 
+## 2026-12-09 — Moteur de synchronisation hors ligne
+
+**Type** : DÉCISION
+**Statut** : Ouvert
+
+- Module `src/sync/` (file persistante, rejeu idempotent, conflits, reprise), 22 tests passent ; non branché sur l'application.
+- Adaptateur Supabase à écrire quand le projet existera (limite de 2 projets actifs de l'offre gratuite atteinte).
+
+---
+
 ## 2026-11-06 — Initialisation du projet
 
 **Type** : DÉCISION
