@@ -15,6 +15,7 @@ export function mapProfile(row) {
     id: row.id,
     name,
     role: row.role,
+    email: row.email ?? '',
     chantierId: null, // Les affectations sont portées par site_members, jamais par profiles.
     initials,
     actif: row.actif !== false
