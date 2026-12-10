@@ -257,7 +257,7 @@ function renderAll() {
   $('#photo-chantier').textContent = label;
   $('#reserve-chantier').textContent = label;
   $('#rapport-chantier').textContent = label;
-  $('#btn-zone-add').hidden = !canManage();
+  $('#btn-zone-add').hidden = !canManage() || !activeChantierId;
   $('#btn-site-add').hidden = currentUser.role !== 'admin';
 }
 
@@ -312,7 +312,7 @@ function renderPhotos() {
       ${p.visibleClient && !isClient() ? '<span class="tile-badge">Client</span>' : ''}
     </button>`).join('') : '<div class="empty" style="grid-column:1/-1">Aucune photo pour le moment.</div>';
 
-  $('#fab-photo').hidden = isClient();
+  $('#fab-photo').hidden = isClient() || !activeChantierId;
 }
 
 function openLightbox(id) {
@@ -363,7 +363,7 @@ function renderReserves() {
     </article>`;
   }).join('') : '<div class="empty">Aucune réserve.</div>';
 
-  $('#fab-reserve').hidden = !canManage();
+  $('#fab-reserve').hidden = !canManage() || !activeChantierId;
 }
 
 function openReserveSheet() {
@@ -398,7 +398,7 @@ function renderRapports() {
       ${canManage() && !READ_ONLY_MODE ? `<button class="btn-small btn-ghost-sm" data-rvisible="${esc(r.id)}">${r.visibleClient ? 'Visible client' : 'Masqué client'}</button>` : ''}
     </article>`).join('') : '<div class="empty">Aucun rapport.</div>';
 
-  $('#fab-rapport').hidden = isClient();
+  $('#fab-rapport').hidden = isClient() || !activeChantierId;
 }
 
 function openRapportSheet() {
