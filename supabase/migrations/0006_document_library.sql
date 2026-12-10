@@ -41,6 +41,10 @@ create policy documents_select on public.documents
     not archived
     and app.is_member(site_id)
     and ((select app.my_role()) <> 'client' or visible_client)
+    and (
+      (select app.my_role()) <> 'sous_traitant'
+      or (zone_id is not null and app.can_see_zone(site_id, zone_id))
+    )
   );
 
 create policy documents_insert on public.documents
