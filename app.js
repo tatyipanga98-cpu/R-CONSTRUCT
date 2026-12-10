@@ -68,7 +68,7 @@ function esc(str) {
 }
 
 const ROLE_LABELS = { admin: 'Direction', conducteur: 'Conducteur de travaux', compagnon: 'Compagnon', sous_traitant: 'Sous-traitant', client: 'Client' };
-const READ_ONLY_MODE = true;
+const READ_ONLY_MODE = false;
 const STATUS_LABELS = { 'en-cours': 'En cours', 'termine': 'Terminé', 'planifie': 'Planifié' };
 const METEO = { soleil: 'Ensoleillé', nuages: 'Nuageux', pluie: 'Pluie', orage: 'Orage' };
 
@@ -187,6 +187,29 @@ async function loadAuthenticatedWorkspace() {
   if (status) status.textContent = '';
 }
 
+async function refreshAfterWrite(successMessage) {
+  const selected = activeChantierId;
+  const workspace = await window.RC_RUNTIME.refreshWorkspace();
+  db = workspace.db;
+  currentUser = workspace.user;
+  resolveChantier();
+  if (selected && currentUser.siteIds.includes(selected)) activeChantierId = selected;
+  renderAll();
+  if (successMessage) showToast(successMessage);
+}
+
+async function runWrite(operation, successMessage) {
+  try {
+    await operation();
+    await refreshAfterWrite(successMessage);
+    return true;
+  } catch (error) {
+    if (error.partialSuccess) await refreshAfterWrite('Réserve créée ; vérifiez la photo associée.');
+    showToast(error.message || 'Enregistrement impossible. Vérifiez vos droits et votre connexion.');
+    return false;
+  }
+}
+
 async function authenticate(email, password) {
   const status = $('#login-status');
   const submit = $('#login-submit');
@@ -234,10 +257,8 @@ function renderAll() {
   $('#photo-chantier').textContent = label;
   $('#reserve-chantier').textContent = label;
   $('#rapport-chantier').textContent = label;
-  $('#btn-zone-add').hidden = true;
-  $('#fab-photo').hidden = true;
-  $('#fab-reserve').hidden = true;
-  $('#fab-rapport').hidden = true;
+  $('#btn-zone-add').hidden = !canManage();
+  $('#btn-site-add').hidden = currentUser.role !== 'admin';
 }
 
 /* ---------- Accueil ---------- */
@@ -291,7 +312,7 @@ function renderPhotos() {
       ${p.visibleClient && !isClient() ? '<span class="tile-badge">Client</span>' : ''}
     </button>`).join('') : '<div class="empty" style="grid-column:1/-1">Aucune photo pour le moment.</div>';
 
-  $('#fab-photo').hidden = READ_ONLY_MODE || isClient();
+  $('#fab-photo').hidden = isClient();
 }
 
 function openLightbox(id) {
@@ -342,7 +363,7 @@ function renderReserves() {
     </article>`;
   }).join('') : '<div class="empty">Aucune réserve.</div>';
 
-  $('#fab-reserve').hidden = READ_ONLY_MODE || isClient();
+  $('#fab-reserve').hidden = !canManage();
 }
 
 function openReserveSheet() {
@@ -377,7 +398,7 @@ function renderRapports() {
       ${canManage() && !READ_ONLY_MODE ? `<button class="btn-small btn-ghost-sm" data-rvisible="${esc(r.id)}">${r.visibleClient ? 'Visible client' : 'Masqué client'}</button>` : ''}
     </article>`).join('') : '<div class="empty">Aucun rapport.</div>';
 
-  $('#fab-rapport').hidden = READ_ONLY_MODE || isClient();
+  $('#fab-rapport').hidden = isClient();
 }
 
 function openRapportSheet() {
@@ -480,6 +501,23 @@ function bindEvents() {
     if (btn) showScreen(btn.dataset.target);
   });
 
+  $('#btn-site-add').addEventListener('click', () => {
+    if (currentUser?.role !== 'admin') return;
+    $('#form-site').reset();
+    openSheet('sheet-site');
+  });
+
+  $('#form-site').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (currentUser?.role !== 'admin') return showToast('Action réservée à la direction.');
+    const nom = $('#site-name').value.trim();
+    if (!nom) return;
+    const ok = await runWrite(() => window.RC_RUNTIME.createSite({
+      nom, adresse: $('#site-address').value
+    }), 'Chantier créé. Ajoutez maintenant ses zones.');
+    if (ok) closeSheet('sheet-site');
+  });
+
   // Sélection du chantier (admin) : pilote tous les modules
   $('#chantier-list').addEventListener('click', e => {
     const card = e.target.closest('[data-chantier]');
@@ -524,20 +562,16 @@ function bindEvents() {
     openSheet('sheet-photo');
   });
 
-  $('#form-photo').addEventListener('submit', e => {
+  $('#form-photo').addEventListener('submit', async e => {
     e.preventDefault();
-    if (READ_ONLY_MODE) return showToast('Enregistrement désactivé : le service d’écriture sécurisé n’est pas encore activé.');
     const zoneId = $('#photo-form-zone').value;
-    if (!zoneId || !pendingPhoto) return showToast('Choisissez une zone');
-    db.photos.push({
-      id: uid(), chantierId: activeChantierId, zoneId, imageUrl: pendingPhoto,
-      commentaire: $('#photo-comment').value.trim(), auteur: currentUser.name,
-      date: new Date().toISOString(), visibleClient: $('#photo-visible').checked
-    });
-    persist();
-    closeSheet('sheet-photo');
-    renderAll();
-    showToast('Photo enregistrée');
+    if (!zoneId || !pendingPhoto) return showToast('Choisissez une zone.');
+    if ($('#photo-visible').checked && !canManage()) return showToast('Seule la direction peut publier une photo au client.');
+    const ok = await runWrite(() => window.RC_RUNTIME.uploadPhoto({
+      siteId: activeChantierId, zoneId, dataUrl: pendingPhoto,
+      commentaire: $('#photo-comment').value, visibleClient: $('#photo-visible').checked
+    }), 'Photo enregistrée dans le chantier.');
+    if (ok) closeSheet('sheet-photo');
   });
 
   $('#photo-grid').addEventListener('click', e => {
@@ -547,15 +581,13 @@ function bindEvents() {
 
   $('#photo-zone-filter').addEventListener('change', renderPhotos);
 
-  $('#lb-toggle').addEventListener('click', e => {
-    if (READ_ONLY_MODE) return showToast('Publication désactivée pendant la phase de validation.');
+  $('#lb-toggle').addEventListener('click', async e => {
     const p = db.photos.find(x => x.id === e.currentTarget.dataset.id);
-    if (!p) return;
-    p.visibleClient = !p.visibleClient;
-    persist();
-    closeSheet('sheet-lightbox');
-    renderAll();
-    showToast(p.visibleClient ? 'Photo publiée au client' : 'Photo retirée du portail');
+    if (!p || !canManage()) return;
+    const next = !p.visibleClient;
+    const ok = await runWrite(() => window.RC_RUNTIME.setVisibility({ table: 'photos', id: p.id, visible: next }),
+      next ? 'Photo publiée au client.' : 'Photo retirée du portail.');
+    if (ok) closeSheet('sheet-lightbox');
   });
 
   // Zones
@@ -565,16 +597,12 @@ function bindEvents() {
     $('#zone-name').focus();
   });
 
-  $('#form-zone').addEventListener('submit', e => {
+  $('#form-zone').addEventListener('submit', async e => {
     e.preventDefault();
-    if (READ_ONLY_MODE) return showToast('Création désactivée pendant la phase de validation.');
     const nom = $('#zone-name').value.trim();
-    if (!nom) return;
-    db.zones.push({ id: uid(), chantierId: activeChantierId, nom });
-    persist();
-    closeSheet('sheet-zone');
-    renderAll();
-    showToast('Zone ajoutée');
+    if (!nom || !canManage()) return;
+    const ok = await runWrite(() => window.RC_RUNTIME.createZone({ siteId: activeChantierId, nom }), 'Zone ajoutée.');
+    if (ok) closeSheet('sheet-zone');
   });
 
   // Réserves
@@ -595,105 +623,72 @@ function bindEvents() {
     }
   });
 
-  $('#form-reserve').addEventListener('submit', e => {
+  $('#form-reserve').addEventListener('submit', async e => {
     e.preventDefault();
-    if (READ_ONLY_MODE) return showToast('Création désactivée pendant la phase de validation.');
     const description = $('#reserve-desc').value.trim();
-    if (!description) return showToast('Décrivez la réserve');
-    db.reserves.push({
-      id: uid(), chantierId: activeChantierId,
-      zoneId: $('#reserve-zone').value || null,
-      description, statut: 'ouverte',
-      assigneA: $('#reserve-assignee').value || null,
-      echeance: $('#reserve-date').value || null,
+    if (!description || !canManage()) return showToast('Décrivez la réserve.');
+    const ok = await runWrite(() => window.RC_RUNTIME.createReserve({
+      siteId: activeChantierId, zoneId: $('#reserve-zone').value,
+      description, assigneeId: $('#reserve-assignee').value,
+      echeance: $('#reserve-date').value,
       visibleClient: $('#reserve-visible').checked,
-      photo: pendingReservePhoto,
-      createdAt: new Date().toISOString()
-    });
-    persist();
-    closeSheet('sheet-reserve');
-    renderAll();
-    showToast('Réserve créée');
+      photoDataUrl: pendingReservePhoto
+    }), 'Réserve créée.');
+    if (ok) closeSheet('sheet-reserve');
   });
 
-  $('#reserve-list').addEventListener('click', e => {
-    if (READ_ONLY_MODE) return showToast('Modification désactivée pendant la phase de validation.');
+  $('#reserve-list').addEventListener('click', async e => {
     const levee = e.target.closest('[data-levee]');
     if (levee) {
       const r = db.reserves.find(x => x.id === levee.dataset.levee);
       if (!r) return;
-      r.statut = 'levee';
-      r.dateLevee = new Date().toISOString();
-      persist();
-      renderAll();
-      showToast('Réserve marquée comme levée');
+      await runWrite(() => window.RC_RUNTIME.setReserveStatus({ id: r.id, statut: 'levee', expectedVersion: r.version }),
+        'Réserve marquée comme levée.');
       return;
     }
     const vis = e.target.closest('[data-visible]');
     if (vis) {
       const r = db.reserves.find(x => x.id === vis.dataset.visible);
-      if (!r) return;
-      r.visibleClient = !r.visibleClient;
-      persist();
-      renderAll();
-      showToast(r.visibleClient ? 'Visible par le client' : 'Masquée au client');
+      if (!r || !canManage()) return;
+      await runWrite(() => window.RC_RUNTIME.setVisibility({ table: 'reserves', id: r.id, visible: !r.visibleClient }),
+        r.visibleClient ? 'Réserve masquée au client.' : 'Réserve publiée au client.');
     }
   });
 
   // Rapports
   $('#fab-rapport').addEventListener('click', openRapportSheet);
 
-  $('#form-rapport').addEventListener('submit', e => {
+  $('#form-rapport').addEventListener('submit', async e => {
     e.preventDefault();
-    if (READ_ONLY_MODE) return showToast('Création désactivée pendant la phase de validation.');
     const travaux = $('#rapport-travaux').value.trim();
-    if (!travaux) return showToast('Décrivez les travaux réalisés');
-    db.rapports.push({
-      id: uid(), chantierId: activeChantierId,
-      date: new Date().toISOString(),
-      auteur: currentUser.name,
-      meteo: $('#rapport-meteo').value,
-      effectif: Number($('#rapport-effectif').value) || 0,
-      travaux,
-      incidents: $('#rapport-incidents').value.trim(),
+    if (!travaux) return showToast('Décrivez les travaux réalisés.');
+    if ($('#rapport-visible').checked && !canManage()) return showToast('Seule la direction peut publier un rapport.');
+    const ok = await runWrite(() => window.RC_RUNTIME.createDailyReport({
+      siteId: activeChantierId, date: localISODate(),
+      meteo: $('#rapport-meteo').value, effectif: $('#rapport-effectif').value,
+      travaux, incidents: $('#rapport-incidents').value,
       visibleClient: $('#rapport-visible').checked
-    });
-    persist();
-    closeSheet('sheet-rapport');
-    renderAll();
-    showToast('Rapport enregistré');
+    }), 'Rapport enregistré.');
+    if (ok) closeSheet('sheet-rapport');
   });
 
-  $('#rapport-list').addEventListener('click', e => {
-    if (READ_ONLY_MODE) return showToast('Publication désactivée pendant la phase de validation.');
+  $('#rapport-list').addEventListener('click', async e => {
     const btn = e.target.closest('[data-rvisible]');
-    if (!btn) return;
+    if (!btn || !canManage()) return;
     const r = db.rapports.find(x => x.id === btn.dataset.rvisible);
     if (!r) return;
-    r.visibleClient = !r.visibleClient;
-    persist();
-    renderAll();
-    showToast(r.visibleClient ? 'Rapport visible par le client' : 'Rapport masqué au client');
+    await runWrite(() => window.RC_RUNTIME.setVisibility({ table: 'daily_reports', id: r.id, visible: !r.visibleClient }),
+      r.visibleClient ? 'Rapport masqué au client.' : 'Rapport publié au client.');
   });
 
   // Pointage
-  $('#pointage-block').addEventListener('click', e => {
-    if (READ_ONLY_MODE) return showToast('Pointage désactivé pendant la phase de validation.');
+  $('#pointage-block').addEventListener('click', async e => {
     if (e.target.closest('#btn-checkin')) {
-      db.pointages.push({
-        id: uid(), chantierId: activeChantierId, userId: currentUser.id,
-        heureCheckIn: new Date().toISOString(), heureCheckOut: null
-      });
-      persist();
-      renderAll();
-      showToast('Check-in enregistré');
+      await runWrite(() => window.RC_RUNTIME.checkIn({ siteId: activeChantierId }), 'Check-in enregistré par le serveur.');
     } else if (e.target.closest('#btn-checkout')) {
       const p = openPointage();
       if (!p) return;
-      p.heureCheckOut = new Date().toISOString();
-      persist();
-      renderAll();
-      showToast(`Check-out : ${formatDuration(new Date(p.heureCheckOut) - new Date(p.heureCheckIn))}`);
+      await runWrite(() => window.RC_RUNTIME.checkOut({ id: p.id }), 'Check-out enregistré par le serveur.');
     }
   });
 }
