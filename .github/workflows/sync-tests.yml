@@ -1,0 +1,16 @@
+name: Tests synchronisation hors ligne
+on:
+  pull_request:
+    paths: ['src/**', 'test/**', 'package*.json']
+  push:
+    branches: [main, integration/phase-1]
+    paths: ['src/**', 'test/**', 'package*.json']
+jobs:
+  node:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
