@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['supabase/**']
   push:
-    branches: [main]
+    branches: [main, integration/phase-1]
     paths: ['supabase/**']
 jobs:
   rls:
