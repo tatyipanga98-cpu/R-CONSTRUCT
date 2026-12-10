@@ -30,11 +30,11 @@ export function classifyError(err) {
 }
 
 // Un doublon n'est un succès que s'il vient de NOTRE clé d'idempotence (client_uuid) ou d'un
-// objet de stockage déjà envoyé. Une autre contrainte unique (ex. un seul pointage ouvert)
+// objet de stockage déjà envoyé (ou de notre identifiant de ligne, généré côté client). Une autre contrainte unique (ex. un seul pointage ouvert)
 // est un vrai refus à montrer à l'utilisateur.
 export function isOwnDuplicate(err) {
   if (err?.ownDuplicate === true) return true;
-  return /client_uuid|already exists/i.test(`${err?.message ?? ''} ${err?.details ?? ''} ${err?.constraint ?? ''}`);
+  return /client_uuid|_pkey|the resource already exists/i.test(`${err?.message ?? ''} ${err?.details ?? ''} ${err?.constraint ?? ''}`);
 }
 
 export function makeError(kind, message) {

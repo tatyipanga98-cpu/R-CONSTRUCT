@@ -86,3 +86,10 @@ test('de bout en bout avec le moteur : conflit de version et refus de la RLS', a
   const r = await engine.flush();
   assert.equal(r.conflict, 1); assert.equal(r.failed, 1);
 });
+
+test('un doublon sur la clé primaire que nous avons générée est un succès ; « Key (...) already exists » seul ne l\'est pas', () => {
+  const pk = Object.assign(new Error('duplicate key value violates unique constraint "photos_pkey"'), { code: '23505', status: 409 });
+  assert.equal(isOwnDuplicate(pk), true);
+  const open = Object.assign(new Error('duplicate key value violates unique constraint "time_entries_one_open"'), { code: '23505', status: 409, details: 'Key (user_id)=(u) already exists.' });
+  assert.equal(isOwnDuplicate(open), false);
+});
