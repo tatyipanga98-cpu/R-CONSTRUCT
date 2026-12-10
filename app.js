@@ -393,7 +393,7 @@ function renderDocuments() {
           <h3>${esc(current.title)}</h3>
           <p class="document-filename">${esc(current.fileName)} · ${esc(formatFileSize(current.sizeBytes))}</p>
           ${current.description ? `<p class="document-description">${esc(current.description)}</p>` : ''}
-          <p class="document-byline">${esc(zoneName(current.zoneId))} · ${esc(fmtDay(current.createdAt))}${current.visibleClient ? ' · Visible client' : ''}</p>
+          <p class="document-byline">${esc(current.zoneId ? zoneName(current.zoneId) : 'Tout le chantier')} · ${esc(fmtDay(current.createdAt))}${current.visibleClient ? ' · Visible client' : ''}</p>
           <div class="document-actions">
             ${current.url ? `<a class="btn-small btn-primary" href="${esc(current.url)}" target="_blank" rel="noopener">Ouvrir / télécharger</a>` : '<span class="muted">Lien indisponible</span>'}
             ${canManage() ? `<button class="btn-small btn-ghost-sm" data-doc-version="${esc(current.documentId)}">Nouvelle version</button>
@@ -645,13 +645,13 @@ function bindEvents() {
   $('#document-list').addEventListener('click', async e => {
     const version = e.target.closest('[data-doc-version]');
     if (version) {
-      const doc = (db.documents || []).find(item => item.documentId === version.dataset.docVersion);
+      const doc = (db.documents || []).filter(item => item.documentId === version.dataset.docVersion).sort((a, b) => b.version - a.version)[0];
       if (doc) openDocumentSheet(doc);
       return;
     }
     const visible = e.target.closest('[data-doc-visible]');
     if (visible) {
-      const doc = (db.documents || []).find(item => item.documentId === visible.dataset.docVisible);
+      const doc = (db.documents || []).filter(item => item.documentId === visible.dataset.docVisible).sort((a, b) => b.version - a.version)[0];
       if (!doc || !canManage()) return;
       await runWrite(() => window.RC_RUNTIME.setDocumentVisibility({
         documentId: doc.documentId, visible: !doc.visibleClient
