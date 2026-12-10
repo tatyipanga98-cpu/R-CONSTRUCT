@@ -89,6 +89,8 @@ select t.check('client : 0 rapport en table de base', t.n('select 1 from public.
 select t.check('client : 0 pointage', t.n('select 1 from public.time_entries') = 0);
 select t.check('client : 0 affectation', t.n('select 1 from public.site_members') = 0);
 select t.check('client : voit seulement son propre profil', t.n('select 1 from public.profiles') = 1);
+select t.check('RPC portail public SECURITY INVOKER', t.n('select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = ''public'' and p.proname in (''portal_photos'',''portal_reserves'',''portal_reports'') and p.prosecdef') = 0);
+select t.check('aucune vue portal SECURITY DEFINER exposée', t.n('select 1 from pg_views where schemaname = ''public'' and viewname like ''portal_%''') = 0);
 select t.check('portail : 1 photo publiée', t.n('select 1 from public.portal_photos()') = 1);
 select t.check('portail : 1 réserve levée ET publiée', t.n('select 1 from public.portal_reserves()') = 1);
 select t.check('portail : 1 rapport publié', t.n('select 1 from public.portal_reports()') = 1);
