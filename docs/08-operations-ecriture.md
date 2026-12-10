@@ -25,6 +25,7 @@ Les contrôles de rôle dans l'interface servent à guider l'utilisateur ; la RL
 - Les photos et documents sont privés et affichés avec des URL signées à durée limitée.
 - Le bucket `documents` limite les fichiers à 50 Mo ; les dépôts sont réservés à la direction et aux conducteurs affectés.
 - Les clients ne voient que les documents explicitement publiés ; l'accès Storage est contrôlé par RLS et lié aux métadonnées documentaires.
+- Les compagnons peuvent consulter les documents de leur chantier sans en déposer ; les sous-traitants ne voient que les documents rattachés à leur zone/lot.
 - Une nouvelle révision crée une nouvelle ligne versionnée ; les versions antérieures sont conservées. DWG/DXF sont téléchargeables, sans prévisualiseur CAO intégré.
 - Le pointage terrain ne transmet pas d'heure locale faisant autorité.
 - Les opérations sensibles de publication restent réservées à la direction / aux conducteurs selon les politiques SQL.
