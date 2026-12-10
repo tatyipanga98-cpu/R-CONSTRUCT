@@ -23,6 +23,15 @@ export function createApi(sb, cfg) {
   return {
     sb,
 
+    // ----- Documents (devis et courriers) -----
+    async nextDocumentNumber(type) {
+      const { data, error } = await sb.rpc('next_document_number', { p_type: type });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    listDocuments: () => run(sb.from('documents').select('id,type,numero,date_doc,destinataire,objet,devise,total,contenu').order('created_at', { ascending: false }).limit(200)),
+    saveDocument: doc => run(sb.from('documents').insert(doc).select('id').single()),
+
     // ----- Connexion -----
     async needsBootstrap() {
       try { const { data, error } = await sb.rpc('needs_bootstrap'); return error ? null : data; }
