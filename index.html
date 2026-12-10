@@ -122,7 +122,22 @@
 
   </div>
 
-  <!-- FEUILLES MODALES -->
+  <!-- FEUILLES MODALES -->\n  <div class="sheet-backdrop" id="sheet-site" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-site">
+      <div class="sheet-grip"></div>
+      <h3 id="t-site">Nouveau chantier</h3>
+      <form id="form-site" class="form">
+        <div class="field"><label for="site-name">Nom du chantier</label><input id="site-name" required maxlength="160" placeholder="Ex. : Résidence Mont-Ngafula"></div>
+        <div class="field"><label for="site-address">Adresse</label><input id="site-address" maxlength="240" placeholder="Commune, avenue, référence"></div>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-site">Annuler</button>
+          <button type="submit" class="btn-primary">Créer le chantier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
   <div class="sheet-backdrop" id="sheet-photo" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-photo">
       <div class="sheet-grip"></div>
