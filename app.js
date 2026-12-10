@@ -309,28 +309,31 @@ function openLightbox(id) {
 function renderReserves() {
   let items = db.reserves.filter(r => r.chantierId === activeChantierId);
   if (isClient()) items = items.filter(r => r.visibleClient && r.statut === 'levee');
+  const statusOrder = { ouverte: 0, en_cours: 1, levee: 2 };
   items.sort((a, b) =>
-    (a.statut === 'ouverte' ? 0 : 1) - (b.statut === 'ouverte' ? 0 : 1) ||
+    (statusOrder[a.statut] ?? 3) - (statusOrder[b.statut] ?? 3) ||
     (a.echeance || '9999').localeCompare(b.echeance || '9999'));
 
   const today = localISODate();
   $('#reserve-list').innerHTML = items.length ? items.map(r => {
     const ouverte = r.statut === 'ouverte';
-    const late = ouverte && r.echeance && r.echeance < today;
+    const levee = r.statut === 'levee';
+    const statusLabel = { ouverte: 'Ouverte', en_cours: 'En cours', levee: 'Levée' }[r.statut] || r.statut;
+    const late = !levee && r.echeance && r.echeance < today;
     return `
-    <article class="item-card ${ouverte ? '' : 'is-done'}">
+    <article class="item-card ${levee ? 'is-done' : ''}">
       ${r.photo ? `<img class="item-thumb" src="${esc(r.photo)}" alt="Photo de la réserve">` : ''}
       <div class="item-body">
         <div class="item-head">
-          <span class="pill ${ouverte ? 'pill-open' : 'pill-done'}">${ouverte ? 'Ouverte' : 'Levée'}</span>
+          <span class="pill ${levee ? 'pill-done' : 'pill-open'}">${esc(statusLabel)}</span>
           ${late ? '<span class="pill pill-late">En retard</span>' : ''}
         </div>
         <h4>${esc(r.description)}</h4>
         <p class="addr">${esc(zoneName(r.zoneId))} · ${esc(userName(r.assigneA) || 'Non assignée')}
           ${r.echeance ? ` · Échéance ${esc(fmtDay(r.echeance))}` : ''}</p>
         <div class="item-actions">
-          ${ouverte && !isClient() ? `<button class="btn-small btn-success" data-levee="${esc(r.id)}">Marquer comme levée</button>` : ''}
-          ${canManage() ? `<button class="btn-small btn-ghost-sm" data-visible="${esc(r.id)}">${r.visibleClient ? 'Visible client' : 'Masquée client'}</button>` : ''}
+          ${ouverte && !isClient() && !READ_ONLY_MODE ? `<button class="btn-small btn-success" data-levee="${esc(r.id)}">Marquer comme levée</button>` : ''}
+          ${canManage() && !READ_ONLY_MODE ? `<button class="btn-small btn-ghost-sm" data-visible="${esc(r.id)}">${r.visibleClient ? 'Visible client' : 'Masquée client'}</button>` : ''}
         </div>
       </div>
     </article>`;
@@ -368,7 +371,7 @@ function renderRapports() {
       <h4>Travaux réalisés</h4>
       <p class="prewrap">${esc(r.travaux)}</p>
       ${r.incidents ? `<h4 class="warn">Incidents</h4><p class="prewrap">${esc(r.incidents)}</p>` : ''}
-      ${canManage() ? `<button class="btn-small btn-ghost-sm" data-rvisible="${esc(r.id)}">${r.visibleClient ? 'Visible client' : 'Masqué client'}</button>` : ''}
+      ${canManage() && !READ_ONLY_MODE ? `<button class="btn-small btn-ghost-sm" data-rvisible="${esc(r.id)}">${r.visibleClient ? 'Visible client' : 'Masqué client'}</button>` : ''}
     </article>`).join('') : '<div class="empty">Aucun rapport.</div>';
 
   $('#fab-rapport').hidden = READ_ONLY_MODE || isClient();
