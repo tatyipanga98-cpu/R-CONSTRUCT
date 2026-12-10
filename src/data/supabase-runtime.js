@@ -21,7 +21,15 @@ function initials(name = '') {
 export function createSupabaseRuntime(config) {
   if (!config?.url || !config?.anonKey) throw new Error('Configuration Supabase absente.');
   if (!/^https:\/\/[a-z0-9.-]+$/i.test(config.url)) throw new Error('URL Supabase invalide.');
-  if (/service_role|secret/i.test(config.anonKey)) throw new Error('Une clé publique anon/publishable est requise. Ne jamais utiliser service_role.');
+  let serviceRoleKey = /^sb_secret_/i.test(config.anonKey);
+  try {
+    const payloadPart = config.anonKey.split('.')[1];
+    if (payloadPart) {
+      const payload = JSON.parse(atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/')));
+      serviceRoleKey = serviceRoleKey || payload.role === 'service_role';
+    }
+  } catch { /* Les clés publishable non JWT sont valides. */ }
+  if (serviceRoleKey) throw new Error('Clé service_role / secret refusée. Utilisez uniquement la clé publique anon ou publishable.');
 
   const client = createClient(config.url, config.anonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
