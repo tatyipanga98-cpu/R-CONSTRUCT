@@ -3,6 +3,7 @@
 // est dans la base (RLS). Rien ici ne remplace ces règles.
 import { CONFIG } from '../config.js';
 import { createApi } from './api.js';
+import { renderDocHtml, calcDevis } from './documents.js';
 import { createQueue } from './sync/queue.js';
 import { createIdbStore } from './sync/stores.js';
 import { createSyncEngine } from './sync/engine.js';
@@ -63,6 +64,7 @@ function showScreen(id) {
   $$('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.target === id));
   window.scrollTo(0, 0);
   if (id === 'screen-equipe') loadAdmin();
+  if (id === 'screen-documents') loadDocuments();
 }
 function setNav(visible) { $('#bottom-nav').hidden = !visible; document.body.classList.toggle('has-nav', visible); }
 function openSheet(id) { $('#' + id).hidden = false; document.body.style.overflow = 'hidden'; }
@@ -191,6 +193,7 @@ async function enter(uid, resume = false) {
   S.siteId = S.sites.some(s => s.id === saved) ? saved : S.sites[0]?.id ?? null;
 
   $('#nav-equipe').hidden = !isAdmin();
+  $('#btn-documents').hidden = !isStaff();
   $('#btn-zone-add').hidden = !isStaff();
   $('#fab-photo').hidden = isClient();
   $('#fab-reserve').hidden = !isStaff();
@@ -915,10 +918,16 @@ function bind() {
     if (rl) { S.resFilter = 'retard'; showScreen($('#reserve-list').closest('.screen').id); return render(); }
     if (t.closest('[data-print]')) return window.print();
     if (t.closest('#btn-export-data')) return onExportData();
+    const g = t.closest('[data-go]'); if (g) return showScreen(g.dataset.go);
+    const rp = t.closest('[data-reprint]'); if (rp) return reprintDocument(rp.dataset.reprint);
   });
   $('#reserve-filter').addEventListener('change', e => { S.resFilter = e.target.value; render(); });
   $('#reserve-zone-filter').addEventListener('change', () => render());
   $('#form-edit-user').addEventListener('submit', onEditUserSubmit);
+  $('#btn-documents').addEventListener('click', () => showScreen('screen-documents'));
+  $('#btn-new-devis').addEventListener('click', () => openDocSheet('devis'));
+  $('#btn-new-courrier').addEventListener('click', () => openDocSheet('courrier'));
+  $('#form-document').addEventListener('submit', onDocSubmit);
   $('#form-edit-site').addEventListener('submit', onEditSiteSubmit);
   const lbA = document.createElement('button');
   lbA.id = 'lb-archive'; lbA.type = 'button'; lbA.className = 'btn-ghost btn-block'; lbA.textContent = 'Archiver cette photo'; lbA.hidden = true;
@@ -1022,3 +1031,103 @@ async function boot() {
   }
 }
 boot();
+
+/* ---------- Documents : devis et courriers sur le modèle R-CONSTRUCT ---------- */
+let docType = 'devis';
+let docRows = [];
+
+// Une ligne par article, champs séparés par « | ». Retourne null si la ligne est incomplète.
+const parseRows = (txt, n) => String(txt ?? '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+  const p = l.split('|').map(x => x.trim());
+  if (p.length < n || !p[0]) throw new Error(`Ligne incomplète : « ${l} »`);
+  return p;
+});
+const toNum = s => { const v = Number(String(s).replace(/\s/g, '').replace(',', '.')); if (!Number.isFinite(v) || v < 0) throw new Error(`Nombre invalide : « ${s} »`); return v; };
+
+function openDocSheet(type) {
+  if (!isStaff()) return;
+  docType = type;
+  $('#form-document').reset();
+  $('#doc-date').value = localISODate();
+  $('#doc-signataire').value = 'Ir. Rodrigue MVULA INOKA';
+  const devis = type === 'devis';
+  $('#doc-sheet-title').textContent = devis ? 'Nouveau devis' : 'Nouveau courrier';
+  $('#doc-devis-only').hidden = !devis;
+  $('#doc-devis-mo').hidden = !devis;
+  $('#doc-devis-pct').hidden = !devis;
+  $('#doc-courrier-only').hidden = devis;
+  $('#doc-lignes').required = devis;
+  $('#doc-corps').required = !devis;
+  showError('doc-error', '');
+  openSheet('sheet-document');
+}
+
+async function onDocSubmit(e) {
+  e.preventDefault();
+  const type = docType;
+  const devise = $('#doc-devise').value;
+  const signataire = $('#doc-signataire').value.trim() || 'Ir. Rodrigue MVULA INOKA';
+  let contenu;
+  try {
+    if (type === 'devis') {
+      const lignes = parseRows($('#doc-lignes').value, 4).map(p => ({ designation: p[0], unite: p[1], qte: toNum(p[2]), pu: toNum(p[3]) }));
+      const mo = parseRows($('#doc-mo').value, 3).map(p => ({ designation: p[0], qte: toNum(p[1]), pu: toNum(p[2]) }));
+      if (!lignes.length) throw new Error('Ajoutez au moins une ligne de matériaux.');
+      contenu = { lignes, mo, moPct: toNum($('#doc-mo-pct').value || 0), signataire };
+    } else {
+      const corps = $('#doc-corps').value.trim();
+      if (!corps) throw new Error('Le texte du courrier est vide.');
+      contenu = { corps, signataire };
+    }
+  } catch (err) { return showError('doc-error', err.message); }
+
+  const base = {
+    type, date_doc: $('#doc-date').value,
+    destinataire: $('#doc-destinataire').value.trim(),
+    objet: $('#doc-objet').value.trim(), devise, contenu,
+    total: type === 'devis' ? calcDevis(contenu).total : null
+  };
+  const btn = e.submitter ?? e.target.querySelector('button[type=submit]');
+  btn.disabled = true; showError('doc-error', '');
+  try {
+    // Le numéro est attribué par le serveur (compteur partagé, sans trou ni doublon).
+    const numero = await api.nextDocumentNumber(type);
+    const row = await api.saveDocument({ ...base, numero });
+    closeSheet('sheet-document');
+    toast(`Document ${numero} enregistré`);
+    printDocument({ ...base, numero, id: row?.id, signataire });
+    loadDocuments();
+  } catch (err) {
+    showError('doc-error', /failed to fetch|network|load failed/i.test(String(err?.message)) ? 'Pas de connexion internet : le document n’a pas été enregistré.' : humanError(err));
+  } finally { btn.disabled = false; }
+}
+
+function printDocument(doc) {
+  const w = window.open('', '_blank');
+  if (!w) return toast('Autorisez les fenêtres pop-up pour imprimer.');
+  const logo = new URL('logo.jpg', location.href).toString();
+  w.document.open();
+  w.document.write(renderDocHtml({ ...doc, signataire: doc.contenu?.signataire ?? doc.signataire }, { logoUrl: logo }));
+  w.document.close();
+  w.onload = () => { w.focus(); w.print(); };
+}
+
+async function loadDocuments() {
+  const el = $('#documents-list');
+  try {
+    docRows = await api.listDocuments();
+    el.innerHTML = docRows.length ? docRows.map(d => `
+      <article class="item-card">
+        <div><strong>${esc(d.numero)}</strong> · ${d.type === 'devis' ? 'Devis' : 'Courrier'}
+          <br><span class="muted">${esc(d.objet)} — ${esc(String(d.destinataire ?? '').split('\n')[0])}</span></div>
+        <button class="btn-small btn-ghost-sm" data-reprint="${esc(d.id)}">Imprimer</button>
+      </article>`).join('') : '<p class="empty">Aucun document pour l’instant.</p>';
+  } catch (err) {
+    el.innerHTML = `<p class="empty">${esc(humanError(err))}</p>`;
+  }
+}
+
+function reprintDocument(id) {
+  const d = docRows.find(x => x.id === id);
+  if (d) printDocument({ ...d, signataire: d.contenu?.signataire });
+}

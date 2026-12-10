@@ -154,12 +154,29 @@
       </button>
     </section>
 
+    <!-- DOCUMENTS (devis et courriers, personnel uniquement) -->
+    <section id="screen-documents" class="screen">
+      <header class="topbar">
+        <div>
+          <p class="greeting">R-CONSTRUCT</p>
+          <h2>Devis &amp; courriers</h2>
+        </div>
+        <button class="btn-small btn-ghost-sm" data-go="screen-rapports">Retour</button>
+      </header>
+      <div class="filter-bar">
+        <button class="btn-small btn-primary" id="btn-new-devis">Nouveau devis</button>
+        <button class="btn-small btn-ghost-sm" id="btn-new-courrier">Nouveau courrier</button>
+      </div>
+      <div id="documents-list" class="item-list"></div>
+    </section>
+
     <!-- RAPPORTS -->
     <section id="screen-rapports" class="screen">
       <header class="topbar">
         <div>
           <p class="greeting" id="rapport-chantier">—</p>
           <h2>Rapports</h2>
+          <button class="btn-small btn-ghost-sm" id="btn-documents" hidden>Devis &amp; courriers</button>
         </div>
       </header>
       <div class="filter-bar"><button class="btn-small btn-ghost-sm" data-print>Exporter en PDF</button></div>
@@ -259,6 +276,38 @@
         <div class="form-actions">
           <button type="button" class="btn-ghost" data-close="sheet-zone">Annuler</button>
           <button type="submit" class="btn-primary">Créer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-document" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <h3 id="doc-sheet-title">Nouveau devis</h3>
+      <form id="form-document" class="form">
+        <div class="field"><label for="doc-destinataire">Destinataire (nom et adresse)</label>
+          <textarea id="doc-destinataire" rows="2" required></textarea></div>
+        <div class="field"><label for="doc-objet">Objet</label>
+          <input id="doc-objet" required placeholder="Ex. : Dépôt Righini"></div>
+        <div class="field"><label for="doc-date">Date</label>
+          <input id="doc-date" type="date" required></div>
+        <div class="field"><label for="doc-devise">Devise</label>
+          <select id="doc-devise"><option value="USD">Dollars US ($)</option><option value="CDF">Francs congolais (FC)</option></select></div>
+        <div class="field" id="doc-devis-only"><label for="doc-lignes">Matériaux : une ligne par article « Désignation | Unité | Quantité | Prix unitaire »</label>
+          <textarea id="doc-lignes" rows="6" placeholder="Bloc 15x20x40 | pcs | 140 | 1"></textarea></div>
+        <div class="field" id="doc-devis-mo"><label for="doc-mo">Main-d'œuvre spécifique (optionnel) : « Désignation | Quantité | Prix unitaire »</label>
+          <textarea id="doc-mo" rows="2" placeholder="Crépissage | 30,8 | 2"></textarea></div>
+        <div class="field" id="doc-devis-pct"><label for="doc-mo-pct">Main-d'œuvre sur matériaux (%)</label>
+          <input id="doc-mo-pct" type="number" min="0" step="0.5" value="25"></div>
+        <div class="field" id="doc-courrier-only" hidden><label for="doc-corps">Texte du courrier (séparer les paragraphes par une ligne vide)</label>
+          <textarea id="doc-corps" rows="10"></textarea></div>
+        <div class="field"><label for="doc-signataire">Signataire</label>
+          <input id="doc-signataire" value="Ir. Rodrigue MVULA INOKA"></div>
+        <p class="error" id="doc-error" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-document">Annuler</button>
+          <button type="submit" class="btn-primary">Enregistrer et imprimer</button>
         </div>
       </form>
     </div>

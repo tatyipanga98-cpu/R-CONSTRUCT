@@ -5,7 +5,8 @@
 const CACHE = 'rconstruct-shell-v2';
 const SHELL = [
   './', 'index.html', 'style.css', 'config.js', 'manifest.webmanifest', 'logo.jpg',
-  'src/app.js', 'src/api.js', 'src/util.js',
+  'src/app.js',
+  'src/documents.js', 'src/api.js', 'src/util.js',
   'src/sync/errors.js', 'src/sync/queue.js', 'src/sync/stores.js', 'src/sync/engine.js', 'src/sync/supabase-api.js',
   'vendor/supabase.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
