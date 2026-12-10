@@ -31,9 +31,9 @@ Application web mobile-first de gestion de chantiers : chantiers, photos, réser
 
 ## 1. État du projet
 
-Le dépôt contient aujourd'hui un **prototype front-end** : interface et logique en HTML, CSS et JavaScript sans framework, données de démonstration stockées dans le navigateur. Il ne contient ni backend, ni authentification réelle, ni synchronisation, ni tests automatisés.
+Le dépôt contient toujours un **prototype front-end actif** en HTML, CSS et JavaScript : l'interface utilise des profils de démonstration et `localStorage`. En parallèle, des fondations techniques ont été ajoutées : schéma PostgreSQL/RLS et stockage privé Supabase, durcissement du pointage, moteur de synchronisation hors ligne, adaptateurs et tests automatisés. Ces fondations ne sont **pas encore raccordées à l'interface**, et les migrations ne sont pas réputées appliquées au projet Supabase de production.
 
-Le document décrit aussi la **cible** (React, Vite, TypeScript, Supabase, PWA hors ligne). Tout ce qui relève de la cible est marqué 🔜 tant qu'il n'est pas dans le dépôt.
+La cible produit reste une migration progressive. Les éléments présents dans le dépôt mais non activés dans l'application sont signalés comme tels.
 
 Légende : ✅ présent dans le prototype · 🟡 en cours · 🔜 cible, non implémenté
 
@@ -67,7 +67,7 @@ Légende : ✅ présent dans le prototype · 🟡 en cours · 🔜 cible, non im
 - ✅ Prise de photo depuis le téléphone, choix de la zone, commentaire.
 - ✅ Publication au client désactivée par défaut.
 - ✅ Galerie filtrable par zone.
-- 🔜 Compression côté client, fonctionnement hors ligne avec synchronisation (voir §4.4).
+- 🟡 Moteur de synchronisation hors ligne présent et testé dans le dépôt ; intégration à l'interface encore à réaliser (voir §4.4).
 - 🔜 Annotations sur la photo.
 
 ### 3.4 Réserves (punch list)
@@ -86,7 +86,7 @@ Légende : ✅ présent dans le prototype · 🟡 en cours · 🔜 cible, non im
 
 - ✅ Check-in / check-out avec chronomètre et historique des durées.
 - 🔜 Horodatage serveur de référence (anti-fraude), voir §8.3.
-- 🔜 Fonctionnement hors ligne avec synchronisation différée.
+- 🟡 File de synchronisation et moteur de rejeu présents ; pointage hors ligne non activé dans l'interface et validation terrain requise.
 - 🔜 Export paie.
 
 ### 3.7 Portail client
@@ -157,7 +157,7 @@ Supabase
   └─ Edge Functions (PDF, notifications, webhooks)
 ```
 
-### 4.4 Synchronisation hors ligne (cible)
+### 4.4 Synchronisation hors ligne (module présent, intégration en cours)
 
 - Chaque action (photo, réserve, pointage) est enregistrée localement avec un identifiant client (UUID).
 - Rejeu idempotent à la reconnexion : clé `client_id` unique côté serveur.
@@ -319,11 +319,10 @@ audit_log      (id, actor_id, action, entity, entity_id, payload, at)
 
 ## 13. Tests & qualité
 
-- 🔜 Tests unitaires : logique métier, validation.
-- 🔜 Tests d'intégration : synchronisation hors ligne, idempotence.
-- 🔜 Tests RLS : pour chaque rôle et chaque table.
-- 🔜 Tests E2E : photo, réserve, pointage, portail client, sur mobile.
-- Aucun test automatisé n'existe encore dans le dépôt.
+- ✅ Tests automatisés du moteur de synchronisation hors ligne (Node.js) et tests RLS exécutés sur PostgreSQL local en CI.
+- 🟡 Tests unitaires des adaptateurs de lecture Supabase vers le modèle de l'interface.
+- 🔜 Tests d'intégration contre un projet Supabase isolé, tests E2E et essais terrain.
+- Les tests CI valident les modules présents ; ils ne prouvent ni l'application des migrations en production ni le fonctionnement complet de l'interface connectée.
 
 ## 14. Accessibilité
 
