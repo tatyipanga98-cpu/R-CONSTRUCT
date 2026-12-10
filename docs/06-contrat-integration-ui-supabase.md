@@ -32,17 +32,24 @@ Le dépôt contient deux générations qui ne doivent pas être confondues :
 6. Ne pas connecter les formulaires d'écriture tant que les opérations Storage + insertion, les clés d'idempotence, les erreurs RLS et les conflits de version ne sont pas traités.
 7. Ne pas activer le moteur `autoSync()` dans l'interface tant que l'authentification réelle et la restauration de session ne sont pas intégrées.
 
+## Ce qui est déjà intégré
+
+- Initialisation de `supabase-js`, configuration publique validée et session persistante.
+- Connexion réelle via Supabase Auth.
+- Chargement des profils, sites, affectations, zones et données autorisées.
+- URL Storage signées pour les photos privées.
+- Écritures de base : chantiers, zones, photos, réserves, rapports et pointages.
+- Relecture de l'espace après chaque écriture confirmée.
+
 ## Ce qui reste à construire
 
-- Initialisation unique de `supabase-js` avec configuration publique validée et gestion de session.
-- Connexion réelle via Supabase Auth ; suppression de la sélection de profils fictifs.
-- Chargement des profils, sites, affectations, zones et données via les requêtes autorisées.
-- Génération/renouvellement des URL signées pour les photos privées.
-- Adaptateurs d'écriture par entité, avec UUID client, upload Storage, idempotence et version des réserves.
-- Interface pour les statuts `en_cours` des réserves et pour les erreurs de synchronisation.
-- Tests d'intégration contre un projet Supabase de test, puis essais terrain.
+- Gestion des comptes, profils et affectations depuis une interface d'administration.
+- Modification et archivage des entités.
+- Reprise d'upload, nettoyage des objets Storage orphelins et gestion de conflits.
+- Branchement du moteur hors ligne aux formulaires.
+- Exports, tests navigateur et essais terrain multi-rôles.
 
-**État :** contrat de lecture et conversions testées ; aucun branchement à Supabase ni changement de comportement de l'application active dans cette étape.
+**État :** authentification, lecture sécurisée et écritures métier de base intégrées dans `integration/phase-1`. Voir `docs/08-operations-ecriture.md` pour le détail.
 
 
 ## Projection du portail client
