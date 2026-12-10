@@ -131,6 +131,18 @@ create policy documents_objects_insert on storage.objects
     bucket_id = 'documents'
     and (select app.my_role()) in ('admin','conducteur')
     and app.is_member(app.path_site(name))
+    and lower(name) ~ '\\.(pdf|doc|docx|xls|xlsx|xlsm|ppt|pptx|jpg|jpeg|png|webp|dwg|dxf)
+
+create policy documents_objects_select on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'documents'
+    and exists (
+      select 1 from public.documents d
+      where d.storage_path = name and not d.archived
+    )
+  );
+
   );
 
 create policy documents_objects_select on storage.objects
