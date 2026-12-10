@@ -184,8 +184,8 @@ git clone https://github.com/tatyipanga98-cpu/r-construct.git
 cd r-construct
 ```
 
-2. Copier `config.example.js` vers `config.js`, puis renseigner l'URL Supabase et la clé publique `anon` / `publishable`. `config.js` est ignoré par Git.
-3. Appliquer les migrations sur un projet Supabase de développement, créer les comptes Auth et leurs profils actifs, puis leurs affectations `site_members`.
+2. `config.js` est déjà relié au projet Supabase R-CONSTRUCT avec sa clé publique `publishable` (faite pour le navigateur). Pour changer d'environnement, modifiez ce fichier à partir de `config.example.js`.
+3. Appliquer les migrations sur le projet Supabase de développement, créer les comptes Auth et leurs profils actifs, puis leurs affectations `site_members`.
 4. Démarrer un serveur statique local :
 
 ```bash
@@ -194,7 +194,7 @@ python -m http.server 8000
 
 5. Ouvrir `http://localhost:8000` dans le navigateur.
 
-En production, servir l'application en HTTPS. Le SDK Supabase est chargé comme module ESM depuis `esm.sh`. Ne jamais utiliser la clé `service_role` dans le navigateur.
+En production, servir l'application en HTTPS. Le SDK Supabase 2.120.0 est chargé comme module ESM depuis `esm.sh`. Une clé `publishable` est publique par conception ; ne jamais utiliser une clé `service_role` ou `sb_secret_` dans le navigateur.
 
 ## 6. Données et stockage
 
