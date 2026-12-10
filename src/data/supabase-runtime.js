@@ -85,11 +85,11 @@ export function createSupabaseRuntime(config, createClient) {
       .order('nom'), 'Chargement des zones');
 
     const siteIds = siteRows.map(row => row.id);
-    const membershipRows = ['admin', 'client'].includes(profile.role)
-      ? siteIds.map(site_id => ({ site_id, user_id: profile.id, zone_id: null }))
-      : profile.role === 'conducteur'
-        ? unwrap(await client.from('site_members')
-            .select('site_id,user_id,zone_id'), 'Chargement des affectations')
+    const membershipRows = ['admin', 'conducteur'].includes(profile.role)
+      ? unwrap(await client.from('site_members')
+          .select('site_id,user_id,zone_id'), 'Chargement des affectations')
+      : profile.role === 'client'
+        ? siteIds.map(site_id => ({ site_id, user_id: profile.id, zone_id: null }))
         : unwrap(await client.from('site_members')
             .select('site_id,user_id,zone_id')
             .eq('user_id', profile.id), 'Chargement des affectations');
