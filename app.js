@@ -694,21 +694,56 @@ function bindEvents() {
 }
 
 /* ---------- Démarrage ---------- */
+// Le SDK Supabase est chargé par un module ESM : son import réseau peut
+// terminer après DOMContentLoaded. Attendre explicitement son événement
+// évite de laisser le bouton de connexion désactivé définitivement.
+function waitForRuntime(timeoutMs = 20000) {
+  if (window.RC_RUNTIME) return Promise.resolve(window.RC_RUNTIME);
+  if (window.RC_RUNTIME_ERROR) return Promise.reject(new Error(window.RC_RUNTIME_ERROR));
+
+  return new Promise((resolve, reject) => {
+    let timeout;
+    const cleanup = () => {
+      clearTimeout(timeout);
+      window.removeEventListener('rc-runtime-ready', onReady);
+      window.removeEventListener('rc-runtime-error', onError);
+    };
+    const onReady = () => {
+      cleanup();
+      resolve(window.RC_RUNTIME);
+    };
+    const onError = event => {
+      cleanup();
+      reject(new Error(event.detail || window.RC_RUNTIME_ERROR || 'Impossible de charger Supabase.'));
+    };
+    window.addEventListener('rc-runtime-ready', onReady, { once: true });
+    window.addEventListener('rc-runtime-error', onError, { once: true });
+    timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('Le service de connexion met trop de temps à répondre. Vérifiez votre connexion puis rechargez la page.'));
+    }, timeoutMs);
+
+    // Ferme la fenêtre de course si l'événement arrive pendant l'inscription.
+    if (window.RC_RUNTIME) onReady();
+    else if (window.RC_RUNTIME_ERROR) onError({ detail: window.RC_RUNTIME_ERROR });
+  });
+}
+
 async function init() {
   bindEvents();
   setNavVisible(false);
   showScreen('screen-login');
-  if (!window.RC_RUNTIME) {
-    renderLogin(window.RC_RUNTIME_ERROR || 'Configuration Supabase manquante. Copiez config.example.js vers config.js puis renseignez l’URL et la clé publique de votre projet.');
-    return;
-  }
-  renderLogin('Connectez-vous avec votre compte Supabase.');
+  renderLogin('Initialisation de la connexion sécurisée…');
   try {
+    await waitForRuntime();
+    renderLogin('Connectez-vous avec votre compte R-CONSTRUCT.');
     const session = await window.RC_RUNTIME.getSession();
     if (session) await loadAuthenticatedWorkspace();
   } catch (error) {
-    try { await window.RC_RUNTIME.signOut(); } catch { /* Session locale invalidée au prochain accès. */ }
-    renderLogin('Session à renouveler : ' + error.message);
+    if (window.RC_RUNTIME) {
+      try { await window.RC_RUNTIME.signOut(); } catch { /* Session locale invalidée au prochain accès. */ }
+    }
+    renderLogin('Connexion indisponible : ' + error.message);
   }
 }
 
