@@ -154,20 +154,19 @@ Navigateur (HTML / CSS / JavaScript)
   └─ URL signées pour les photos privées
             │ HTTPS / WSS
 Supabase
-  ├─ Auth (magic link / OTP)
+  ├─ Auth (e-mail / mot de passe)
   ├─ PostgreSQL + Row Level Security (RLS)
   ├─ Storage (photos, documents) — buckets privés
   └─ Edge Functions (PDF, notifications, webhooks)
 ```
 
-### 4.4 Synchronisation hors ligne (module présent, intégration en cours)
+### 4.4 Synchronisation hors ligne (moteur présent, non activé)
 
-- Chaque action (photo, réserve, pointage) est enregistrée localement avec un identifiant client (UUID).
-- Rejeu idempotent à la reconnexion : clé `client_id` unique côté serveur.
-- Conflits : last-write-wins par entité ; pour les réserves, versionnement optimiste et signalement à l'utilisateur.
-- Indicateur d'état visible : En ligne / Hors ligne, nombre d'actions en attente.
+- La file IndexedDB, le rejeu idempotent, les reprises après coupure et le traitement des conflits sont présents dans `src/sync/` et couverts par des tests.
+- Le moteur n'est pas encore raccordé aux formulaires ni à l'authentification de l'interface.
+- Aucun enregistrement hors ligne n'est actuellement présenté comme synchronisé ; l'interface reste en lecture seule.
 
-Choix : synchronisation maison (file et rejeu) plutôt qu'un moteur tiers. Ce choix sera réévalué au moment de la migration.
+Le moteur ne sera activé qu'après la mise en place des écritures Supabase et des tests de terrain.
 
 ### 4.5 Stockage des photos (cible)
 
@@ -176,22 +175,26 @@ Choix : synchronisation maison (file et rejeu) plutôt qu'un moteur tiers. Ce ch
 - Objets nommés par UUID, jamais par nom d'utilisateur ou de client.
 - Rétention définie par chantier (voir §9.4).
 
-## 5. Lancer le prototype
+## 5. Lancer l'application en environnement de test
 
-Aucune installation n'est nécessaire.
-
-- Copiez `config.example.js` sous le nom `config.js`, puis renseignez l'URL Supabase et la clé publique `anon` / `publishable`.
-- `config.js` est ignoré par Git : configurez-le séparément dans chaque environnement de déploiement.
-- Servez l'application en HTTPS ; le SDK Supabase est importé comme module ESM depuis `esm.sh`.
-- Les migrations doivent être appliquées sur un projet Supabase de test et les comptes doivent posséder une ligne `profiles` active ainsi que leurs affectations `site_members`.
-- N'utilisez jamais la clé `service_role` dans le navigateur.
-
-Cloner le dépôt :
+1. Cloner le dépôt et entrer dans le dossier :
 
 ```bash
 git clone https://github.com/tatyipanga98-cpu/r-construct.git
 cd r-construct
 ```
+
+2. Copier `config.example.js` vers `config.js`, puis renseigner l'URL Supabase et la clé publique `anon` / `publishable`. `config.js` est ignoré par Git.
+3. Appliquer les migrations sur un projet Supabase de développement, créer les comptes Auth et leurs profils actifs, puis leurs affectations `site_members`.
+4. Démarrer un serveur statique local :
+
+```bash
+python -m http.server 8000
+```
+
+5. Ouvrir `http://localhost:8000` dans le navigateur.
+
+En production, servir l'application en HTTPS. Le SDK Supabase est chargé comme module ESM depuis `esm.sh`. Ne jamais utiliser la clé `service_role` dans le navigateur.
 
 ## 6. Données et stockage
 
