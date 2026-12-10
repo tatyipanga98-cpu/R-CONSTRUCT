@@ -153,7 +153,7 @@ function closeSheet(id) {
   pendingPhoto = null;
   pendingReservePhoto = null;
   if (id === 'sheet-document') pendingDocumentId = null;
-  if ($('.sheet-backdrop').every(s => s.hidden)) document.body.style.overflow = '';
+  if (Array.from(document.querySelectorAll('.sheet-backdrop')).every(s => s.hidden)) document.body.style.overflow = '';
 }
 
 function fillZoneSelect(select, selected = '') {
