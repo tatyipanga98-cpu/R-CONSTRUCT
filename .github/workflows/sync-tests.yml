@@ -1,7 +1,7 @@
 name: Tests synchronisation hors ligne
 on:
   pull_request:
-    paths: ['src/**', 'test/**', 'package*.json']
+    paths: ['src/**', 'test/**', 'package*.json', 'app.js', 'index.html', 'style.css', 'config.example.js', '.github/workflows/**']
   push:
     branches: [main, integration/phase-1]
     paths: ['src/**', 'test/**', 'package*.json']
