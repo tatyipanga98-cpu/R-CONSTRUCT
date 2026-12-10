@@ -10,10 +10,10 @@ create function t.reset() returns void language plpgsql as $$
 begin execute 'reset role'; perform set_config('request.jwt.claim.sub', '', true); end $$;
 create function t.n(q text) returns int language plpgsql as $$
 declare n int; begin execute 'select count(*) from (' || q || ') x' into n; return n; end $$;
-create function t.raises(q text) returns boolean language plpgsql as $
-begin execute q; return false; exception when others then return true; end $;
-create function t.error(q text) returns text language plpgsql as $
-begin execute q; return null; exception when others then return sqlerrm; end $;
+create function t.raises(q text) returns boolean language plpgsql as $func$
+begin execute q; return false; exception when others then return true; end $func$;
+create function t.error(q text) returns text language plpgsql as $func$
+begin execute q; return null; exception when others then return sqlerrm; end $func$;
 grant usage on schema t to authenticated;
 grant execute on all functions in schema t to authenticated;
 
