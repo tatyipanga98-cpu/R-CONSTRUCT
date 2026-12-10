@@ -11,6 +11,27 @@ Entrées les plus récentes en haut.
 
 ---
 
+## 2026-12-09 — Schéma Supabase et tests RLS (lot 1)
+
+**Type** : DÉCISION
+**Statut** : Résolu
+
+- Migrations SQL écrites d'après la matrice de permissions (5 rôles, archivage seul, `visible_client` à `false`).
+- Appliquées au projet Supabase `r-construct` (eu-central-1) ; tests d'accès rejoués sur la vraie base (74 contrôles, 0 échec).
+- Trois écarts entre documents à trancher (géolocalisation, rôles, purge RGPD) : voir `04-schema-supabase.md`.
+
+---
+
+## 2026-12-09 — Moteur de synchronisation hors ligne
+
+**Type** : DÉCISION
+**Statut** : Ouvert
+
+- Module `src/sync/` (file persistante, rejeu idempotent, conflits, reprise) et adaptateur supabase-js ; 28 tests passent.
+- À brancher sur l'application et à valider contre le vrai projet.
+
+---
+
 ## 2026-11-06 — Initialisation du projet
 
 **Type** : DÉCISION

@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#1A365D">
   <meta name="description" content="R-CONSTRUCT : gestion de chantiers, photos, réserves, rapports et pointage.">
   <title>R-CONSTRUCT</title>
-  <link rel="icon" type="image/png" href="logo.png">
-  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,9 +22,51 @@
         <p class="tagline">L'art de bâtir des rêves</p>
       </div>
       <div class="login-card">
-        <h2>Choisissez votre profil</h2>
-        <p class="muted">Simulation de connexion (prototype)</p>
-        <div id="user-list" class="user-list"></div>
+        <h2>Connexion</h2>
+        <p class="muted">Saisissez votre e-mail et le code remis par la direction.</p>
+        <form id="form-login" class="form" autocomplete="on">
+          <div class="field">
+            <label for="login-email">Adresse e-mail</label>
+            <input id="login-email" type="email" required autocomplete="username" inputmode="email" autocapitalize="off" placeholder="prenom@exemple.com">
+          </div>
+          <div class="field">
+            <label for="login-code">Code d'accès</label>
+            <input id="login-code" type="text" required autocomplete="one-time-code" inputmode="numeric" placeholder="Code reçu">
+          </div>
+          <p id="login-error" class="form-error" role="alert" hidden></p>
+          <button type="submit" class="btn-primary btn-block" id="login-submit">Se connecter</button>
+        </form>
+        <div class="login-links">
+          <button type="button" class="link-btn" id="btn-email-code">Recevoir un code par e-mail</button>
+          <button type="button" class="link-btn" id="btn-first-start" hidden>Premier démarrage de l'application</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREMIER DÉMARRAGE -->
+    <section id="screen-bootstrap" class="screen">
+      <div class="login-hero small">
+        <h1 class="brand">Premier démarrage</h1>
+        <p class="tagline">Créez le compte de direction</p>
+      </div>
+      <div class="login-card">
+        <form id="form-bootstrap" class="form">
+          <div class="field"><label for="bs-nom">Votre nom</label><input id="bs-nom" type="text" required autocomplete="name"></div>
+          <div class="field"><label for="bs-email">Votre e-mail</label><input id="bs-email" type="email" required autocomplete="email" inputmode="email" autocapitalize="off"></div>
+          <div class="field"><label for="bs-code">Code d'installation</label><input id="bs-code" type="text" required autocomplete="off" autocapitalize="characters" placeholder="Remis à la livraison"></div>
+          <p id="bs-error" class="form-error" role="alert" hidden></p>
+          <button type="submit" class="btn-primary btn-block" id="bs-submit">Créer le compte et entrer</button>
+          <button type="button" class="btn-ghost btn-block" id="bs-back">Retour</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- COMPTE SANS ACCÈS -->
+    <section id="screen-noaccess" class="screen">
+      <div class="login-hero small"><h1 class="brand">Accès non activé</h1></div>
+      <div class="login-card">
+        <p class="muted" id="noaccess-text">Votre compte n'est pas encore activé. Contactez la direction.</p>
+        <button type="button" class="btn-primary btn-block" id="noaccess-logout">Retour à la connexion</button>
       </div>
     </section>
 
@@ -50,6 +93,8 @@
         </div>
       </div>
 
+      <button class="sync-bar" id="sync-bar" hidden></button>
+      <div id="questions-block"></div>
       <h3 class="section-title">Mes chantiers</h3>
       <div id="chantier-list" class="chantier-list"></div>
     </section>
@@ -101,10 +146,24 @@
       </button>
     </section>
 
+    <!-- ÉQUIPE (direction) -->
+    <section id="screen-equipe" class="screen">
+      <header class="topbar">
+        <div><p class="greeting">Administration</p><h2>Équipe</h2></div>
+      </header>
+      <div class="admin-actions">
+        <button class="btn-primary" id="btn-new-site">+ Chantier</button>
+        <button class="btn-primary" id="btn-new-user">+ Personne</button>
+      </div>
+      <h3 class="section-title">Personnes</h3>
+      <div id="user-admin-list" class="item-list"></div>
+    </section>
+
     <!-- PROFIL & POINTAGE -->
     <section id="screen-profil" class="screen">
       <header class="topbar"><div><p class="greeting">Mon espace</p><h2>Profil</h2></div></header>
       <div class="profil-card" id="profil-card"></div>
+      <div id="client-block" class="pointage-block" hidden></div>
       <div id="pointage-block" class="pointage-block"></div>
       <div id="pointage-history"></div>
     </section>
@@ -247,6 +306,107 @@
     </div>
   </div>
 
+  <div class="sheet-backdrop" id="sheet-site" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <h3>Nouveau chantier</h3>
+      <form id="form-site" class="form">
+        <div class="field"><label for="site-nom">Nom du chantier</label><input id="site-nom" type="text" required placeholder="Ex. : Résidence Mont-Ngafula"></div>
+        <div class="field"><label for="site-adresse">Adresse</label><input id="site-adresse" type="text" placeholder="Ex. : Avenue des Usines, Kinshasa"></div>
+        <div class="field"><label for="site-statut">Statut</label>
+          <select id="site-statut"><option value="en_cours">En cours</option><option value="en_attente">En attente</option><option value="termine">Terminé</option></select></div>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-site">Annuler</button>
+          <button type="submit" class="btn-primary">Créer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-user" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <h3>Nouvelle personne</h3>
+      <form id="form-user" class="form">
+        <div class="field"><label for="user-nom">Nom complet</label><input id="user-nom" type="text" required></div>
+        <div class="field"><label for="user-email">Adresse e-mail</label><input id="user-email" type="email" required inputmode="email" autocapitalize="off"></div>
+        <div class="field"><label for="user-tel">Téléphone (WhatsApp)</label><input id="user-tel" type="tel" placeholder="+243 …"></div>
+        <div class="field"><label for="user-role">Rôle</label>
+          <select id="user-role">
+            <option value="compagnon">Compagnon</option>
+            <option value="conducteur">Conducteur de travaux</option>
+            <option value="sous_traitant">Sous-traitant</option>
+            <option value="client">Client</option>
+            <option value="admin">Direction</option>
+          </select></div>
+        <div class="field"><label for="user-site">Chantier</label><select id="user-site"></select></div>
+        <div class="field" id="user-zone-field" hidden><label for="user-zone">Lot (zone) du sous-traitant</label><select id="user-zone"></select></div>
+        <p id="user-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-user">Annuler</button>
+          <button type="submit" class="btn-primary">Créer le compte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-assign" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <h3>Affecter à un chantier</h3>
+      <form id="form-assign" class="form">
+        <div class="field"><label for="assign-site">Chantier</label><select id="assign-site" required></select></div>
+        <div class="field" id="assign-zone-field" hidden><label for="assign-zone">Lot (zone)</label><select id="assign-zone"></select></div>
+        <p id="assign-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-assign">Annuler</button>
+          <button type="submit" class="btn-primary">Affecter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-code" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <h3>Code d'accès</h3>
+      <p class="muted" id="code-who"></p>
+      <div class="code-box" id="code-value" aria-live="polite"></div>
+      <p class="muted small">Transmettez ce code à la personne (WhatsApp, SMS ou en main propre). Il est à usage unique et expire au bout d'une heure : générez-en un nouveau si besoin. Ne le publiez nulle part.</p>
+      <div class="form-actions">
+        <button type="button" class="btn-ghost" data-close="sheet-code">Fermer</button>
+        <a class="btn-primary" id="code-wa" target="_blank" rel="noopener noreferrer">Envoyer par WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-message" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <h3>Poser une question</h3>
+      <form id="form-message" class="form">
+        <div class="field"><label for="message-body">Votre message à l'équipe du chantier</label>
+          <textarea id="message-body" rows="5" maxlength="2000" required></textarea></div>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-message">Annuler</button>
+          <button type="submit" class="btn-primary">Envoyer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-sync" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <h3>Synchronisation</h3>
+      <div id="sync-list"></div>
+      <div class="form-actions">
+        <button type="button" class="btn-ghost" data-close="sheet-sync">Fermer</button>
+        <button type="button" class="btn-primary" id="sync-now">Synchroniser maintenant</button>
+      </div>
+    </div>
+  </div>
+
   <!-- NAVIGATION BASSE -->
   <nav class="bottom-nav" id="bottom-nav" hidden>
     <button class="nav-item active" data-target="screen-home">
@@ -265,6 +425,10 @@
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
       <span>Rapports</span>
     </button>
+    <button class="nav-item" data-target="screen-equipe" id="nav-equipe" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 5 5"/></svg>
+      <span>Équipe</span>
+    </button>
     <button class="nav-item" data-target="screen-profil">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
       <span>Profil</span>
@@ -273,6 +437,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script type="module" src="src/app.js"></script>
 </body>
 </html>
