@@ -191,5 +191,137 @@ export function createSupabaseRuntime(config, createClient) {
     };
   }
 
-  return { client, getSession, signIn, signOut, loadWorkspace };
+  function requireSite(siteId) {
+    if (!siteId) throw new Error('Aucun chantier sélectionné.');
+    return siteId;
+  }
+
+  function clientUuid() {
+    return globalThis.crypto?.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+    });
+  }
+
+  async function refreshWorkspace() {
+    return loadWorkspace();
+  }
+
+  async function createSite({ nom, adresse = '', statut = 'en_attente' }) {
+    const { data: authData, error: authError } = await client.auth.getUser();
+    if (authError) throw authError;
+    const { data, error } = await client.from('sites').insert({
+      nom: nom.trim(), adresse: adresse.trim() || null, statut,
+      created_by: authData.user.id
+    }).select('id').single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function createZone({ siteId, nom }) {
+    const { data, error } = await client.from('zones').insert({
+      site_id: requireSite(siteId), nom: nom.trim()
+    }).select('id').single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function uploadPhoto({ siteId, zoneId, dataUrl, commentaire = '', visibleClient = false }) {
+    requireSite(siteId);
+    if (!zoneId) throw new Error('Choisissez une zone.');
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+      throw new Error('Fichier image invalide.');
+    }
+    const blob = await (await fetch(dataUrl)).blob();
+    if (!blob.type.startsWith('image/') || blob.size > 10 * 1024 * 1024) {
+      throw new Error('La photo doit être une image de 10 Mo maximum.');
+    }
+    const path = siteId + '/' + clientUuid() + '.jpg';
+    const { error: uploadError } = await client.storage.from('photos').upload(path, blob, {
+      contentType: blob.type, upsert: false
+    });
+    if (uploadError) throw uploadError;
+    const { data, error } = await client.from('photos').insert({
+      site_id: siteId, zone_id: zoneId, storage_path: path,
+      commentaire: commentaire.trim() || null,
+      visible_client: visibleClient === true,
+      client_uuid: clientUuid()
+    }).select('id').single();
+    if (error) {
+      // On conserve le fichier privé pour éviter une suppression non autorisée ;
+      // l'orphelin est identifiable par son chemin et pourra être nettoyé par la direction.
+      throw Object.assign(new Error('La photo a été téléversée mais son enregistrement a échoué : ' + error.message), { cause: error, orphanedStoragePath: path });
+    }
+    return data;
+  }
+
+  async function createReserve({ siteId, zoneId, description, assigneeId, echeance, visibleClient, photoDataUrl }) {
+    const { data, error } = await client.from('reserves').insert({
+      site_id: requireSite(siteId), zone_id: zoneId || null,
+      description: description.trim(), assignee_id: assigneeId || null,
+      echeance: echeance || null, visible_client: visibleClient === true,
+      client_uuid: clientUuid()
+    }).select('id').single();
+    if (error) throw error;
+    if (photoDataUrl) {
+      try {
+        const photo = await uploadPhoto({
+          siteId, zoneId, dataUrl: photoDataUrl,
+          commentaire: 'Photo de réserve : ' + description,
+          visibleClient: false
+        });
+        const update = await client.from('reserves').update({ photo_id: photo.id }).eq('id', data.id);
+        if (update.error) throw update.error;
+      } catch (photoError) {
+        throw Object.assign(new Error('Réserve créée, mais la photo associée n’a pas pu être enregistrée : ' + photoError.message), {
+          cause: photoError, partialSuccess: true, reserveId: data.id
+        });
+      }
+    }
+    return data;
+  }
+
+  async function setReserveStatus({ id, statut, expectedVersion }) {
+    let query = client.from('reserves').update({ statut }).eq('id', id);
+    if (expectedVersion != null) query = query.eq('version', expectedVersion);
+    const { data, error } = await query.select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('Cette réserve a été modifiée entre-temps. Actualisez les données avant de réessayer.');
+  }
+
+  async function setVisibility({ table, id, visible }) {
+    if (!['photos', 'reserves', 'daily_reports'].includes(table)) throw new Error('Type de publication invalide.');
+    const column = 'visible_client';
+    const { data, error } = await client.from(table).update({ [column]: visible === true }).eq('id', id).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('Modification refusée ou élément introuvable.');
+  }
+
+  async function createDailyReport({ siteId, date, meteo, effectif, travaux, incidents, visibleClient }) {
+    const { data, error } = await client.from('daily_reports').insert({
+      site_id: requireSite(siteId), report_date: date,
+      meteo: meteo || null, effectif: Number(effectif) || 0,
+      travaux_realises: travaux.trim(), incidents: incidents.trim() || null,
+      visible_client: visibleClient === true, client_uuid: clientUuid()
+    }).select('id').single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function checkIn({ siteId }) {
+    const { data, error } = await client.from('time_entries').insert({
+      site_id: requireSite(siteId), client_uuid: clientUuid()
+    }).select('id').single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function checkOut({ id }) {
+    const { data, error } = await client.from('time_entries').update({ statut: 'cloture' })
+      .eq('id', id).eq('statut', 'en_cours').select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('Aucun pointage ouvert correspondant. Actualisez les données.');
+  }
+
+  return { client, getSession, signIn, signOut, loadWorkspace, refreshWorkspace, createSite, createZone, uploadPhoto, createReserve, setReserveStatus, setVisibility, createDailyReport, checkIn, checkOut };
 }
