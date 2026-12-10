@@ -265,7 +265,9 @@ function blobUrl(item) {
   return S.blobUrls.get(item.id);
 }
 function view() {
-  const d = S.data, q = S.q.filter(i => i.row?.site_id === S.siteId || i.kind === 'update');
+  const live = arr => arr.filter(x => !x.archived);
+  const d = { ...S.data, photos: live(S.data.photos), reserves: live(S.data.reserves), reports: live(S.data.reports) };
+  const q = S.q.filter(i => i.row?.site_id === S.siteId || i.kind === 'update');
   const has = (list, id) => list.some(x => x.id === id);
   const ins = t => q.filter(i => i.kind === 'insert' && i.table === t);
 
@@ -298,7 +300,7 @@ async function render() {
   if (!S.profile) return;
   S.q = S.queue ? await S.queue.list() : [];
   const v = view();
-  renderHome(v); renderPhotos(v); renderReserves(v); renderReports(v); renderProfile(v);
+  renderHome(v); renderReminder(v); renderPhotos(v); renderReserves(v); renderReports(v); renderProfile(v);
   const label = site()?.nom ?? '—';
   ['#photo-chantier', '#reserve-chantier', '#rapport-chantier'].forEach(s => { $(s).textContent = label; });
   renderSyncBar();
@@ -358,31 +360,41 @@ function renderPhotos(v) {
 
 function renderReserves(v) {
   const today = localISODate();
-  const items = [...v.reserves].sort((a, b) =>
+  S.resFilter = S.resFilter ?? 'ouvertes';
+  const zsel = $('#reserve-zone-filter'), zPrev = zsel.value;
+  zsel.innerHTML = '<option value="">Toutes les zones</option>' + S.data.zones.map(z => `<option value="${esc(z.id)}">${esc(z.nom)}</option>`).join('');
+  zsel.value = S.data.zones.some(z => z.id === zPrev) ? zPrev : '';
+  $('#reserve-filter').value = S.resFilter;
+  const late = r => r.statut !== 'levee' && r.echeance && r.echeance < today;
+  const keep = r => (!zsel.value || r.zone_id === zsel.value) &&
+    (S.resFilter === 'ouvertes' ? r.statut !== 'levee' : S.resFilter === 'retard' ? late(r) : S.resFilter === 'levees' ? r.statut === 'levee' : true);
+  const items = v.reserves.filter(keep).sort((a, b) =>
     (a.statut === 'levee' ? 1 : 0) - (b.statut === 'levee' ? 1 : 0) ||
     String(a.echeance || '9999').localeCompare(String(b.echeance || '9999')));
   $('#reserve-list').innerHTML = items.length ? items.map(r => {
     const open = r.statut !== 'levee';
-    const late = open && r.echeance && r.echeance < today;
     const ph = r.photo_id ? v.photos.find(p => p.id === r.photo_id) : null;
     const src = ph && (ph._local || S.urls.get(ph.storage_path));
     const canClose = open && !isClient() && !r._state && (isStaff() || r.assignee_id === S.profile.id);
+    const staffOk = isStaff() && !r._state;
     return `<article class="item-card ${open ? '' : 'is-done'} ${r._state ? 'is-pending' : ''}">
       ${src ? `<img class="item-thumb" src="${esc(src)}" alt="Photo de la réserve">` : ''}
       <div class="item-body">
         <div class="item-head">
           <span class="pill ${open ? 'pill-open' : 'pill-done'}">${esc(RESERVE_STATUS[r.statut] ?? r.statut)}</span>
-          ${late ? '<span class="pill pill-late">En retard</span>' : ''}${wait(r)}
+          ${late(r) ? '<span class="pill pill-late">En retard</span>' : ''}${wait(r)}
         </div>
         <h4>${esc(r.description)}</h4>
         <p class="addr">${esc(zoneName(r.zone_id))}${isClient() ? '' : ` · ${esc(personName(r.assignee_id) || 'Non assignée')}`}
           ${r.echeance ? ` · Échéance ${esc(fmtDay(r.echeance))}` : ''}</p>
         <div class="item-actions">
           ${canClose ? `<button class="btn-small btn-success" data-levee="${esc(r.id)}">Marquer comme levée</button>` : ''}
-          ${isStaff() && !r._state ? `<button class="btn-small btn-ghost-sm" data-visible="reserves:${esc(r.id)}:${r.visible_client ? 0 : 1}">${r.visible_client ? 'Visible client' : 'Masquée client'}</button>` : ''}
+          ${staffOk ? `<button class="btn-small btn-ghost-sm" data-edit-reserve="${esc(r.id)}">Modifier</button>` : ''}
+          ${staffOk ? `<button class="btn-small btn-ghost-sm" data-visible="reserves:${esc(r.id)}:${r.visible_client ? 0 : 1}">${r.visible_client ? 'Visible client' : 'Masquée client'}</button>` : ''}
+          ${staffOk ? `<button class="btn-small btn-danger-sm" data-archive="reserves:${esc(r.id)}">Archiver</button>` : ''}
         </div>
       </div></article>`;
-  }).join('') : '<div class="empty">Aucune réserve.</div>';
+  }).join('') : '<div class="empty">Aucune réserve pour ce filtre.</div>';
 }
 
 function renderReports(v) {
@@ -395,7 +407,8 @@ function renderReports(v) {
       ${isClient() ? '' : `<p class="addr">Effectif : ${Number(r.effectif) || 0} personne(s)${personName(r.author_id) ? ` · Par ${esc(personName(r.author_id))}` : ''}</p>`}
       <h4>Travaux réalisés</h4><p class="prewrap">${esc(r.travaux_realises)}</p>
       ${r.incidents ? `<h4 class="warn">Incidents</h4><p class="prewrap">${esc(r.incidents)}</p>` : ''}
-      ${isStaff() && !r._state ? `<button class="btn-small btn-ghost-sm" data-visible="daily_reports:${esc(r.id)}:${r.visible_client ? 0 : 1}">${r.visible_client ? 'Visible client' : 'Masqué client'}</button>` : ''}
+      ${isStaff() && !r._state ? `<div class="item-actions"><button class="btn-small btn-ghost-sm" data-visible="daily_reports:${esc(r.id)}:${r.visible_client ? 0 : 1}">${r.visible_client ? 'Visible client' : 'Masqué client'}</button>
+        <button class="btn-small btn-danger-sm" data-archive="daily_reports:${esc(r.id)}">Archiver</button></div>` : ''}
     </article>`).join('') : '<div class="empty">Aucun rapport.</div>';
 }
 
@@ -514,12 +527,18 @@ async function onPhotoSubmit(e) {
   toast(navigator.onLine === false ? 'Photo enregistrée : envoi au retour du réseau' : 'Photo enregistrée');
 }
 
-function openReserveSheet() {
+function openReserveSheet(r = null) {
+  S.editingReserve = r?.id ?? null;
+  $('#sheet-reserve h3').textContent = r ? 'Modifier la réserve' : 'Nouvelle réserve';
   $('#form-reserve').reset(); S.pending.reservePhoto = null;
   const img = $('#reserve-preview'); img.hidden = true; img.removeAttribute('src');
-  fillZones($('#reserve-zone'));
+  fillZones($('#reserve-zone'), true, r?.zone_id ?? '');
   $('#reserve-assignee').innerHTML = '<option value="">Non assignée</option>' +
     S.data.people.filter(p => p.role !== 'client').map(p => `<option value="${esc(p.id)}">${esc(p.nom)} (${esc(ROLE_LABELS[p.role])})</option>`).join('');
+  $('#reserve-assignee').value = r?.assignee_id ?? '';
+  $('#reserve-desc').value = r?.description ?? '';
+  $('#reserve-date').value = r?.echeance ?? '';
+  $('#reserve-visible').checked = !!r?.visible_client;
   openSheet('sheet-reserve');
 }
 
@@ -527,6 +546,13 @@ async function onReserveSubmit(e) {
   e.preventDefault();
   const description = $('#reserve-desc').value.trim();
   if (!description) return toast('Décrivez la réserve');
+  if (S.editingReserve) {
+    const id = S.editingReserve; S.editingReserve = null;
+    const patch = { description, zone_id: $('#reserve-zone').value || null, assignee_id: $('#reserve-assignee').value || null,
+      echeance: $('#reserve-date').value || null, visible_client: $('#reserve-visible').checked };
+    await online(async () => { await api.updateReserve(id, patch); closeSheet('sheet-reserve'); await refresh(); }, 'Réserve modifiée');
+    return;
+  }
   const id = uuid();
   let photoId = null;
   if (S.pending.reservePhoto) {
@@ -606,25 +632,43 @@ function openLightbox(id) {
   btn.hidden = !isStaff() || !!p._state;
   btn.dataset.spec = `photos:${p.id}:${p.visible_client ? 0 : 1}`;
   btn.textContent = p.visible_client ? 'Retirer du portail' : 'Publier au client';
+  const lbA = $('#lb-archive'); lbA.hidden = !isStaff() || !!p._state; lbA.dataset.id = p.id;
   openSheet('sheet-lightbox');
 }
 
 /* ---------- Administration (direction) ---------- */
 async function loadAdmin() {
   if (!isAdmin()) return;
-  try { S.adminUsers = await api.listUsers(); } catch (err) { toast(humanError(err)); }
+  try {
+    const [users, members] = await Promise.all([api.listUsers(), api.listMemberships()]);
+    S.adminUsers = users; S.memberships = members;
+  } catch (err) { toast(humanError(err)); }
   const mine = S.profile.id;
-  $('#user-admin-list').innerHTML = S.adminUsers.length ? S.adminUsers.map(u => `
+  $('#site-admin-list').innerHTML = S.sites.length ? S.sites.map(c => `
     <article class="item-card"><div class="item-body">
+      <div class="item-head"><span class="pill pill-info">${esc(SITE_STATUS[c.statut]?.[1] ?? c.statut)}</span></div>
+      <h4>${esc(c.nom)}</h4>
+      <p class="addr">${esc(c.adresse || 'Adresse non renseignée')}</p>
+      <div class="user-row-actions">
+        <button class="btn-small btn-ghost-sm" data-edit-site="${esc(c.id)}">Modifier</button>
+        <button class="btn-small btn-danger-sm" data-archive="sites:${esc(c.id)}">Archiver</button>
+      </div></div></article>`).join('') : '<div class="empty">Aucun chantier.</div>';
+  $('#user-admin-list').innerHTML = S.adminUsers.length ? S.adminUsers.map(u => {
+    const chips = (S.memberships ?? []).filter(m => m.user_id === u.id).map(m =>
+      `<span class="pill pill-info member-chip">${esc(m.sites?.nom ?? 'Chantier')}${u.id !== mine ? ` <button class="chip-x" data-unassign="${esc(m.site_id)}:${esc(u.id)}" aria-label="Retirer du chantier">✕</button>` : ''}</span>`).join(' ');
+    return `<article class="item-card"><div class="item-body">
       <div class="item-head"><span class="pill pill-info">${esc(ROLE_LABELS[u.role])}</span>
         ${u.actif ? '' : '<span class="pill pill-fail">Désactivé</span>'}</div>
       <h4>${esc(u.nom)}</h4>
       <p class="addr">${esc(u.email || '')}${u.telephone ? ' · ' + esc(u.telephone) : ''}</p>
+      <p class="member-line">${chips || '<span class="addr">Aucun chantier</span>'}</p>
       <div class="user-row-actions">
-        <button class="btn-small btn-ghost-sm" data-newcode="${esc(u.id)}">Réinitialiser le mot de passe</button>
-        ${u.role !== 'admin' ? `<button class="btn-small btn-ghost-sm" data-assign="${esc(u.id)}">Affecter à un chantier</button>` : ''}
+        <button class="btn-small btn-ghost-sm" data-edit-user="${esc(u.id)}">Modifier</button>
+        <button class="btn-small btn-ghost-sm" data-newcode="${esc(u.id)}">Nouveau code</button>
+        ${u.role !== 'admin' ? `<button class="btn-small btn-ghost-sm" data-assign="${esc(u.id)}">Affecter</button>` : ''}
         ${u.id !== mine ? `<button class="btn-small ${u.actif ? 'btn-danger-sm' : 'btn-success'}" data-active="${esc(u.id)}:${u.actif ? 0 : 1}">${u.actif ? 'Désactiver' : 'Réactiver'}</button>` : ''}
-      </div></div></article>`).join('') : '<div class="empty">Aucune personne.</div>';
+      </div></div></article>`;
+  }).join('') : '<div class="empty">Aucune personne.</div>';
 }
 
 function showCode(user, code) {
@@ -668,6 +712,99 @@ async function onUserSubmit(e) {
     }
   } catch (err) { showError('user-error', humanError(err)); }
   finally { busy(btn, false); }
+}
+
+/* ---------- Archivage, édition, rappels, export ---------- */
+async function onArchive(spec) {
+  const [table, id] = spec.split(':');
+  const label = { sites: 'ce chantier', reserves: 'cette réserve', photos: 'cette photo', daily_reports: 'ce rapport' }[table] ?? 'cet élément';
+  if (!confirm(`Archiver ${label} ? Il disparaîtra de l'application et du portail client. Rien n'est supprimé définitivement.`)) return;
+  await online(async () => {
+    await api.setArchived(table, id, true);
+    if (table === 'sites') {
+      S.sites = await api.listSites(); cacheSet('sites', S.sites);
+      if (S.siteId === id) S.siteId = S.sites[0]?.id ?? null;
+    }
+    await refresh();
+    if (table === 'sites') await loadAdmin();
+  }, 'Élément archivé');
+}
+
+function openEditUser(id) {
+  const u = S.adminUsers.find(x => x.id === id); if (!u) return;
+  $('#form-edit-user').dataset.id = id;
+  $('#edit-user-nom').value = u.nom ?? '';
+  $('#edit-user-tel').value = u.telephone ?? '';
+  $('#edit-user-role').value = u.role;
+  $('#edit-user-role').disabled = u.id === S.profile.id;
+  showError('edit-user-error', '');
+  openSheet('sheet-edit-user');
+}
+
+async function onEditUserSubmit(e) {
+  e.preventDefault();
+  const id = e.target.dataset.id;
+  const u = S.adminUsers.find(x => x.id === id);
+  const role = $('#edit-user-role').value;
+  const nom = $('#edit-user-nom').value.trim();
+  showError('edit-user-error', '');
+  if (!nom) return showError('edit-user-error', 'Le nom est requis.');
+  if (role === 'sous_traitant' && u?.role !== 'sous_traitant')
+    return showError('edit-user-error', 'Pour passer en sous-traitant, utilisez « Affecter » : il faut un chantier et un lot.');
+  const patch = { nom, telephone: $('#edit-user-tel').value.trim() || null, role };
+  await online(async () => { await api.updateProfile(id, patch); closeSheet('sheet-edit-user'); await loadAdmin(); }, 'Personne modifiée');
+}
+
+function openEditSite(id) {
+  const c = S.sites.find(x => x.id === id); if (!c) return;
+  $('#form-edit-site').dataset.id = id;
+  $('#edit-site-nom').value = c.nom ?? '';
+  $('#edit-site-adresse').value = c.adresse ?? '';
+  $('#edit-site-statut').value = c.statut;
+  showError('edit-site-error', '');
+  openSheet('sheet-edit-site');
+}
+
+async function onEditSiteSubmit(e) {
+  e.preventDefault();
+  const id = e.target.dataset.id;
+  const nom = $('#edit-site-nom').value.trim();
+  if (!nom) return showError('edit-site-error', 'Le nom est requis.');
+  const patch = { nom, adresse: $('#edit-site-adresse').value.trim() || null, statut: $('#edit-site-statut').value };
+  await online(async () => {
+    await api.updateSite(id, patch);
+    S.sites = await api.listSites(); cacheSet('sites', S.sites);
+    closeSheet('sheet-edit-site'); await refresh(); await loadAdmin();
+  }, 'Chantier modifié');
+}
+
+async function onUnassign(spec) {
+  const [siteId, userId] = spec.split(':');
+  if (!confirm('Retirer cette personne de ce chantier ?')) return;
+  await online(async () => { await api.unassign(siteId, userId); await loadAdmin(); }, 'Affectation retirée');
+}
+
+async function onExportData() {
+  await online(async () => {
+    const data = await api.exportMyData(S.profile.id);
+    const blob = new Blob([JSON.stringify({ exporte_le: new Date().toISOString(), ...data }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `r-construct-mes-donnees-${localISODate()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }, 'Fichier téléchargé');
+}
+
+function renderReminder(v) {
+  const el = $('#reminder-block'); if (!el) return;
+  const today = localISODate();
+  const late = isStaff() ? v.reserves.filter(r => r.statut !== 'levee' && r.echeance && r.echeance < today) : [];
+  el.innerHTML = late.length
+    ? `<div class="reminder-card" role="status"><strong>${late.length} réserve(s) en retard</strong>
+       <span>Échéance dépassée sur ${esc(site()?.nom ?? 'ce chantier')}.</span>
+       <button class="btn-small btn-ghost-sm" data-reserve-late>Voir</button></div>`
+    : '';
 }
 
 /* ---------- Événements ---------- */
@@ -766,6 +903,27 @@ function bind() {
     finally { busy(btn, false); }
   });
 
+  // Actions délégées : archivage, édition, retrait, impression, export, rappel
+  document.addEventListener('click', e => {
+    const t = e.target;
+    const ar = t.closest('[data-archive]'); if (ar) return onArchive(ar.dataset.archive);
+    const er = t.closest('[data-edit-reserve]'); if (er) return openReserveSheet(view().reserves.find(x => x.id === er.dataset.editReserve));
+    const eu = t.closest('[data-edit-user]'); if (eu) return openEditUser(eu.dataset.editUser);
+    const es = t.closest('[data-edit-site]'); if (es) return openEditSite(es.dataset.editSite);
+    const un = t.closest('[data-unassign]'); if (un) return onUnassign(un.dataset.unassign);
+    const rl = t.closest('[data-reserve-late]');
+    if (rl) { S.resFilter = 'retard'; showScreen($('#reserve-list').closest('.screen').id); return render(); }
+    if (t.closest('[data-print]')) return window.print();
+    if (t.closest('#btn-export-data')) return onExportData();
+  });
+  $('#reserve-filter').addEventListener('change', e => { S.resFilter = e.target.value; render(); });
+  $('#reserve-zone-filter').addEventListener('change', () => render());
+  $('#form-edit-user').addEventListener('submit', onEditUserSubmit);
+  $('#form-edit-site').addEventListener('submit', onEditSiteSubmit);
+  const lbA = document.createElement('button');
+  lbA.id = 'lb-archive'; lbA.type = 'button'; lbA.className = 'btn-ghost btn-block'; lbA.textContent = 'Archiver cette photo'; lbA.hidden = true;
+  $('#lb-toggle').after(lbA);
+  lbA.addEventListener('click', () => { closeSheet('sheet-lightbox'); onArchive('photos:' + lbA.dataset.id); });
   // Synchronisation
   $('#sync-bar').addEventListener('click', openSyncSheet);
   $('#sync-now').addEventListener('click', async () => { await S.engine.flush(); await refresh(); await openSyncSheet(); });

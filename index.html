@@ -106,6 +106,7 @@
         </div>
       </div>
 
+      <div id="reminder-block"></div>
       <button class="sync-bar" id="sync-bar" hidden></button>
       <div id="questions-block"></div>
       <h3 class="section-title">Mes chantiers</h3>
@@ -139,6 +140,14 @@
           <h2>Réserves</h2>
         </div>
       </header>
+      <div class="filter-bar">
+        <select id="reserve-filter" aria-label="Filtrer par statut">
+          <option value="ouvertes">Ouvertes</option><option value="retard">En retard</option>
+          <option value="levees">Levées</option><option value="toutes">Toutes</option>
+        </select>
+        <select id="reserve-zone-filter" aria-label="Filtrer par zone"></select>
+        <button class="btn-small btn-ghost-sm" data-print>Exporter en PDF</button>
+      </div>
       <div id="reserve-list" class="item-list"></div>
       <button class="fab" id="fab-reserve" aria-label="Nouvelle réserve">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -153,6 +162,7 @@
           <h2>Rapports</h2>
         </div>
       </header>
+      <div class="filter-bar"><button class="btn-small btn-ghost-sm" data-print>Exporter en PDF</button></div>
       <div id="rapport-list" class="item-list"></div>
       <button class="fab" id="fab-rapport" aria-label="Nouveau rapport">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -168,6 +178,8 @@
         <button class="btn-primary" id="btn-new-site">+ Chantier</button>
         <button class="btn-primary" id="btn-new-user">+ Personne</button>
       </div>
+      <h3 class="section-title">Chantiers</h3>
+      <div id="site-admin-list" class="item-list"></div>
       <h3 class="section-title">Personnes</h3>
       <div id="user-admin-list" class="item-list"></div>
     </section>
@@ -188,6 +200,10 @@
       <div id="client-block" class="pointage-block" hidden></div>
       <div id="pointage-block" class="pointage-block"></div>
       <div id="pointage-history"></div>
+      <div class="rgpd-block">
+        <button class="btn-ghost btn-block" id="btn-export-data">Télécharger mes données</button>
+        <p class="muted small">Fichier JSON : votre profil, vos pointages, vos rapports et les réserves qui vous sont assignées.</p>
+      </div>
     </section>
 
   </div>
@@ -426,6 +442,48 @@
         <button type="button" class="btn-ghost" data-close="sheet-sync">Fermer</button>
         <button type="button" class="btn-primary" id="sync-now">Synchroniser maintenant</button>
       </div>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-edit-user" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <h3>Modifier la personne</h3>
+      <form id="form-edit-user" class="form">
+        <div class="field"><label for="edit-user-nom">Nom complet</label><input id="edit-user-nom" type="text" required></div>
+        <div class="field"><label for="edit-user-tel">Téléphone (WhatsApp)</label><input id="edit-user-tel" type="tel"></div>
+        <div class="field"><label for="edit-user-role">Rôle</label>
+          <select id="edit-user-role">
+            <option value="compagnon">Compagnon</option>
+            <option value="conducteur">Conducteur de travaux</option>
+            <option value="client">Client</option>
+            <option value="admin">Direction</option>
+            <option value="sous_traitant">Sous-traitant (affectation requise)</option>
+          </select></div>
+        <p id="edit-user-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-edit-user">Annuler</button>
+          <button type="submit" class="btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-edit-site" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <h3>Modifier le chantier</h3>
+      <form id="form-edit-site" class="form">
+        <div class="field"><label for="edit-site-nom">Nom du chantier</label><input id="edit-site-nom" type="text" required></div>
+        <div class="field"><label for="edit-site-adresse">Adresse</label><input id="edit-site-adresse" type="text"></div>
+        <div class="field"><label for="edit-site-statut">Statut</label>
+          <select id="edit-site-statut"><option value="en_cours">En cours</option><option value="en_attente">En attente</option><option value="termine">Terminé</option></select></div>
+        <p id="edit-site-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-edit-site">Annuler</button>
+          <button type="submit" class="btn-primary">Enregistrer</button>
+        </div>
+      </form>
     </div>
   </div>
 
