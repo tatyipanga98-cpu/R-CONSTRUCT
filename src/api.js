@@ -127,6 +127,18 @@ export function createApi(sb, cfg) {
     addMember: (siteId, userId, zoneId) => run(sb.from('site_members').insert({ site_id: siteId, user_id: userId, zone_id: zoneId || null }).select('user_id')),
     createUser: payload => callFunction({ action: 'create', ...payload }),
     newCode: userId => callFunction({ action: 'new_code', user_id: userId }),
-    setActive: (userId, actif) => callFunction({ action: 'set_active', user_id: userId, actif })
+    setActive: (userId, actif) => callFunction({ action: 'set_active', user_id: userId, actif }),
+    updateProfile: (id, patch) => run(sb.from('profiles').update(patch).eq('id', id).select('id')),
+    listMemberships: () => run(sb.from('site_members').select('site_id,user_id,sites(nom)')),
+    unassign: (siteId, userId) => callFunction({ action: 'unassign', site_id: siteId, user_id: userId }),
+    updateSite: (id, patch) => run(sb.from('sites').update(patch).eq('id', id).select('id')),
+    setArchived: (table, id, archived) => run(sb.from(table).update({ archived }).eq('id', id).select('id')),
+    updateReserve: (id, patch) => run(sb.from('reserves').update(patch).eq('id', id).select('id')),
+    exportMyData: async uid => ({
+      profil: await run(sb.from('profiles').select('nom,email,telephone,role').eq('id', uid)),
+      pointages: await run(sb.from('time_entries').select('site_id,check_in_at,check_out_at').eq('user_id', uid)),
+      rapports: await run(sb.from('daily_reports').select('site_id,report_date,travaux_realises,incidents').eq('author_id', uid)),
+      reserves_assignees: await run(sb.from('reserves').select('site_id,description,statut,echeance').eq('assignee_id', uid))
+    })
   };
 }

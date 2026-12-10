@@ -131,6 +131,17 @@ async function handle(req: Request): Promise<Response> {
     return json({ user_id: userId, email: p.email, code: await accessCode(p.email) });
   }
 
+  if (action === "unassign") {
+    const siteId = cleanText(body.site_id, 40);
+    const userId = cleanText(body.user_id, 40);
+    if (!UUID.test(siteId) || !UUID.test(userId)) throw new Refus("Requête invalide");
+    if (userId === actor) throw new Refus("Vous ne pouvez pas vous retirer de votre propre chantier", 409);
+    const { error } = await admin.from("site_members").delete().eq("site_id", siteId).eq("user_id", userId);
+    if (error) throw new Refus(error.message, 500);
+    await audit(actor, "unassign_user", userId, { site_id: siteId });
+    return json({ site_id: siteId, user_id: userId });
+  }
+
   if (action === "set_active") {
     const userId = cleanText(body.user_id, 40);
     if (!UUID.test(userId)) throw new Refus("Utilisateur inconnu");
