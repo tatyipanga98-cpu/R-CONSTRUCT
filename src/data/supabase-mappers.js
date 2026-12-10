@@ -10,7 +10,7 @@ const SITE_STATUS = Object.freeze({
 export function mapProfile(row) {
   if (!row?.id || !row?.nom || !row?.role) throw new TypeError('Profil Supabase incomplet');
   const name = row.nom.trim();
-  const initials = name.split(/\\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+  const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
   return {
     id: row.id,
     name,
