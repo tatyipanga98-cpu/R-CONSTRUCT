@@ -78,7 +78,7 @@ export function createSupabaseRuntime(config) {
       .order('nom'), 'Chargement des zones');
 
     const siteIds = siteRows.map(row => row.id);
-    const membershipRows = profile.role === 'admin'
+    const membershipRows = ['admin', 'client'].includes(profile.role)
       ? siteIds.map(site_id => ({ site_id, user_id: profile.id, zone_id: null }))
       : unwrap(await client.from('site_members')
           .select('site_id,user_id,zone_id')
@@ -124,9 +124,12 @@ export function createSupabaseRuntime(config) {
     const photoById = new Map(photoRows.map(row => [row.id, row]));
     const photoUrlById = new Map(photoRows.map(row => [row.id, urlByPath.get(row.storage_path) ?? null]));
 
-    const photos = photoRows.map(row => mapPhoto(row, {
-      signedUrl: urlByPath.get(row.storage_path) ?? null,
-      authorName: userById.get(row.author_id)?.name ?? ''
+    const photos = photoRows.map(row => ({
+      ...mapPhoto(row, {
+        signedUrl: urlByPath.get(row.storage_path) ?? null,
+        authorName: userById.get(row.author_id)?.name ?? ''
+      }),
+      visibleClient: profile.role === 'client' ? true : row.visible_client === true
     }));
 
     const reserves = profile.role === 'client'
