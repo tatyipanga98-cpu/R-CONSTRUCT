@@ -23,21 +23,34 @@
       </div>
       <div class="login-card">
         <h2>Connexion</h2>
-        <p class="muted">Saisissez votre e-mail et le code remis par la direction.</p>
+        <p class="muted">Connectez-vous avec votre adresse e-mail et votre mot de passe.</p>
         <form id="form-login" class="form" autocomplete="on">
           <div class="field">
             <label for="login-email">Adresse e-mail</label>
             <input id="login-email" type="email" required autocomplete="username" inputmode="email" autocapitalize="off" placeholder="prenom@exemple.com">
           </div>
           <div class="field">
-            <label for="login-code">Code d'accès</label>
-            <input id="login-code" type="text" required autocomplete="one-time-code" inputmode="numeric" placeholder="Code reçu">
+            <label for="login-password">Mot de passe</label>
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="Votre mot de passe">
           </div>
           <p id="login-error" class="form-error" role="alert" hidden></p>
           <button type="submit" class="btn-primary btn-block" id="login-submit">Se connecter</button>
         </form>
-        <div class="login-links">
-          <button type="button" class="link-btn" id="btn-email-code">Recevoir un code par e-mail</button>
+        <form id="form-password-reset" class="form" hidden>
+          <p class="muted">Choisissez un nouveau mot de passe pour votre compte.</p>
+          <div class="field">
+            <label for="reset-password">Nouveau mot de passe</label>
+            <input id="reset-password" type="password" required minlength="10" autocomplete="new-password" placeholder="10 caractères minimum">
+          </div>
+          <div class="field">
+            <label for="reset-password-confirm">Confirmer le mot de passe</label>
+            <input id="reset-password-confirm" type="password" required minlength="10" autocomplete="new-password" placeholder="Répétez le mot de passe">
+          </div>
+          <p id="reset-error" class="form-error" role="alert" hidden></p>
+          <button type="submit" class="btn-primary btn-block" id="reset-submit">Enregistrer le mot de passe</button>
+        </form>
+        <div class="login-links" id="login-links">
+          <button type="button" class="link-btn" id="btn-forgot-password">Mot de passe oublié ?</button>
           <button type="button" class="link-btn" id="btn-first-start" hidden>Premier démarrage de l'application</button>
         </div>
       </div>
