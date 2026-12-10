@@ -171,4 +171,9 @@ using (
 
 -- Le bootstrap initial est une opération serveur ; le navigateur ne peut pas
 -- sonder directement l'état du bootstrap par une fonction SECURITY DEFINER.
-revoke all on function public.needs_bootstrap() from public, anon, authenticated;
+do $
+begin
+  if to_regprocedure('public.needs_bootstrap()') is not null then
+    execute 'revoke all on function public.needs_bootstrap() from public, anon, authenticated';
+  end if;
+end $;
