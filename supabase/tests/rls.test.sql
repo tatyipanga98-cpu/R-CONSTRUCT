@@ -10,8 +10,8 @@ create function t.reset() returns void language plpgsql as $$
 begin execute 'reset role'; perform set_config('request.jwt.claim.sub', '', true); end $$;
 create function t.n(q text) returns int language plpgsql as $$
 declare n int; begin execute 'select count(*) from (' || q || ') x' into n; return n; end $$;
-create function t.raises(q text) returns boolean language plpgsql as $$
-begin execute q; return false; exception when others then return true; end $$;
+create function t.raises(q text) returns boolean language plpgsql as $func$
+begin execute q; return false; exception when others then return true; end $func$;
 grant usage on schema t to authenticated;
 grant execute on all functions in schema t to authenticated;
 
@@ -56,6 +56,14 @@ begin
   insert into public.daily_reports (id, site_id, author_id, travaux_realises, incidents, visible_client) values
     ('50000000-0000-0000-0000-000000000001', site1, p1, 'Coulage dalle', 'Retard livraison', true),
     ('50000000-0000-0000-0000-000000000002', site1, c1, 'Ferraillage', null, false);
+  insert into public.documents (
+    id, document_id, site_id, zone_id, title, category, file_name, storage_path,
+    mime_type, size_bytes, version_number, visible_client, created_by
+  ) values
+    ('60000000-0000-0000-0000-000000000001','61000000-0000-0000-0000-000000000001',site1,za,'Plan fondations','plan_technique','fondations.pdf',site1||'/61000000-0000-0000-0000-000000000001/v1-plan.pdf','application/pdf',1200,1,false,c1),
+    ('60000000-0000-0000-0000-000000000002','61000000-0000-0000-0000-000000000002',site1,zb,'Plan lot ST','plan_technique','lot-st.pdf',site1||'/61000000-0000-0000-0000-000000000002/v1-plan.pdf','application/pdf',1400,1,false,c1),
+    ('60000000-0000-0000-0000-000000000003','61000000-0000-0000-0000-000000000003',site1,null,'Devis client','devis','devis.pdf',site1||'/61000000-0000-0000-0000-000000000003/v1-devis.pdf','application/pdf',1800,1,true,c1),
+    ('60000000-0000-0000-0000-000000000004','61000000-0000-0000-0000-000000000004',site2,zc,'Plan toiture','plan_technique','toiture.pdf',site2||'/61000000-0000-0000-0000-000000000004/v1-toiture.pdf','application/pdf',1600,1,true,c2);
   insert into public.time_entries (site_id, user_id, check_in_at, check_out_at, statut) values
     (site1, p1, now() - interval '9 hours', now() - interval '1 hour', 'cloture'),
     (site1, s1, now() - interval '3 hours', null, 'en_cours');
@@ -87,6 +95,7 @@ select t.check('client : 0 photo en table de base', t.n('select 1 from public.ph
 select t.check('client : 0 réserve en table de base', t.n('select 1 from public.reserves') = 0);
 select t.check('client : 0 rapport en table de base', t.n('select 1 from public.daily_reports') = 0);
 select t.check('client : 0 pointage', t.n('select 1 from public.time_entries') = 0);
+select t.check('client : uniquement les documents publiés de son chantier', t.n('select 1 from public.documents') = 1 and t.n('select 1 from public.documents where site_id = ''10000000-0000-0000-0000-000000000002''') = 0);
 select t.check('client : 0 affectation', t.n('select 1 from public.site_members') = 0);
 select t.check('client : voit seulement son propre profil', t.n('select 1 from public.profiles') = 1);
 select t.check('RPC portail public SECURITY INVOKER', t.n('select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = ''public'' and p.proname in (''portal_photos'',''portal_reserves'',''portal_reports'') and p.prosecdef') = 0);
@@ -119,6 +128,8 @@ select t.check('compagnon voit les réserves de son chantier (4)', t.n('select 1
 select t.check('compagnon ne voit que ses rapports', t.n('select 1 from public.daily_reports') = 1);
 select t.check('compagnon ne voit que ses pointages', t.n('select 1 from public.time_entries') = 1);
 select t.check('compagnon ne voit pas les autres profils', t.n('select 1 from public.profiles') = 1);
+select t.check('compagnon consulte les documents de son chantier', t.n('select 1 from public.documents') = 3);
+select t.check('compagnon ne peut pas déposer de document', t.raises('insert into public.documents (document_id,site_id,title,category,file_name,storage_path,mime_type,size_bytes,version_number) values (''62000000-0000-0000-0000-000000000001'',''10000000-0000-0000-0000-000000000001'',''Document interdit'',''autre'',''x.pdf'',''10000000-0000-0000-0000-000000000001/x.pdf'',''application/pdf'',100,1)'));
 select t.check('compagnon ne peut pas publier une photo',
   t.raises('insert into public.photos (site_id, zone_id, storage_path, visible_client) values (''10000000-0000-0000-0000-000000000001'', null, ''10000000-0000-0000-0000-000000000001/n1.jpg'', true)'));
 select t.check('compagnon peut créer une photo non publiée',
@@ -182,6 +193,7 @@ select t.check('sous-traitant : photos de son lot seulement', t.n('select 1 from
 select t.check('sous-traitant : uniquement les réserves qui lui sont assignées', t.n('select 1 from public.reserves') = 1
   and t.n('select 1 from public.reserves where id = ''40000000-0000-0000-0000-000000000002''') = 1);
 select t.check('sous-traitant : uniquement la zone de son lot', t.n('select 1 from public.zones') = 1);
+select t.check('sous-traitant : documents de son lot uniquement', t.n('select 1 from public.documents') = 1 and t.n('select 1 from public.documents where zone_id is null') = 0);
 select t.check('sous-traitant ne peut pas déposer hors de son lot',
   t.raises('insert into public.photos (site_id, zone_id, storage_path) values (''10000000-0000-0000-0000-000000000001'', ''20000000-0000-0000-0000-00000000000a'', ''x/st.jpg'')'));
 select t.check('sous-traitant peut déposer dans son lot',
@@ -194,6 +206,8 @@ select t.check('conducteur peut publier une photo',
   not t.raises('update public.photos set visible_client = true where id = ''30000000-0000-0000-0000-000000000001'''));
 select t.check('conducteur peut archiver une photo',
   not t.raises('update public.photos set archived = true where id = ''30000000-0000-0000-0000-000000000003'''));
+select t.check('conducteur consulte les documents de son chantier', t.n('select 1 from public.documents') = 3);
+select t.check('conducteur peut déposer un document', not t.raises('insert into public.documents (document_id,site_id,title,category,file_name,storage_path,mime_type,size_bytes,version_number) values (''62000000-0000-0000-0000-000000000002'',''10000000-0000-0000-0000-000000000001'',''Nouveau devis'',''devis'',''nouveau.pdf'',''10000000-0000-0000-0000-000000000001/62000000-0000-0000-0000-000000000002/v1-new.pdf'',''application/pdf'',900,1)'));
 select t.check('conducteur ne peut pas modifier le chantier 2',
   t.n('select 1 from public.sites where id = ''10000000-0000-0000-0000-000000000002''') = 0);
 select t.check('conducteur ne peut pas supprimer', t.raises('delete from public.reserves'));
@@ -221,17 +235,25 @@ insert into storage.objects (bucket_id, name) values
   ('photos', '10000000-0000-0000-0000-000000000001/ph1.jpg'),   -- photo non publiée
   ('photos', '10000000-0000-0000-0000-000000000001/ph2.jpg'),   -- photo publiée
   ('photos', '10000000-0000-0000-0000-000000000001/ph3.jpg'),   -- photo archivée, non publiée
-  ('photos', '10000000-0000-0000-0000-000000000002/ph4.jpg');   -- autre chantier
+  ('photos', '10000000-0000-0000-0000-000000000002/ph4.jpg'),   -- autre chantier
+  ('documents', '10000000-0000-0000-0000-000000000001/61000000-0000-0000-0000-000000000003/v1-devis.pdf'),
+  ('documents', '10000000-0000-0000-0000-000000000001/61000000-0000-0000-0000-000000000001/v1-plan.pdf'),
+  ('documents', '10000000-0000-0000-0000-000000000001/61000000-0000-0000-0000-000000000002/v1-plan.pdf'),
+  ('documents', '10000000-0000-0000-0000-000000000002/61000000-0000-0000-0000-000000000004/v1-toiture.pdf');
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 -- ph1 a été publiée par le conducteur plus haut : le client voit ph1 et ph2, jamais ph3 ni le chantier 2
-select t.check('stockage : le client ne lit que les photos publiées de son chantier', t.n('select 1 from storage.objects') = 2
+select t.check('stockage : le client ne lit que les photos publiées de son chantier', t.n('select 1 from storage.objects where bucket_id = ''photos''') = 2
   and t.n('select 1 from storage.objects where name like ''%/ph3.jpg'' or name like ''%/ph4.jpg''') = 0);
+select t.check('stockage documents : client voit seulement le document publié', t.n('select 1 from storage.objects where bucket_id = ''documents''') = 1);
+select t.check('stockage documents : client ne peut pas téléverser', t.raises('insert into storage.objects (bucket_id, name) values (''documents'', ''10000000-0000-0000-0000-000000000001/client.pdf'' )'));
 select t.check('stockage : le client ne peut pas téléverser',
   t.raises('insert into storage.objects (bucket_id, name) values (''photos'', ''10000000-0000-0000-0000-000000000001/c.jpg'')'));
 select t.reset();
 select t.as_user('00000000-0000-0000-0000-0000000000b1');
-select t.check('stockage : le compagnon lit les photos de son chantier uniquement', t.n('select 1 from storage.objects') = 3
+select t.check('stockage : le compagnon lit les photos de son chantier uniquement', t.n('select 1 from storage.objects where bucket_id = ''photos''') = 3
   and t.n('select 1 from storage.objects where name like ''%/ph4.jpg''') = 0);
+select t.check('stockage documents : compagnon peut lire les documents du chantier', t.n('select 1 from storage.objects where bucket_id = ''documents''') = 3);
+select t.check('stockage documents : compagnon ne peut pas téléverser', t.raises('insert into storage.objects (bucket_id, name) values (''documents'', ''10000000-0000-0000-0000-000000000001/companion.pdf'' )'));
 select t.check('stockage : téléversement autorisé dans son chantier',
   not t.raises('insert into storage.objects (bucket_id, name) values (''photos'', ''10000000-0000-0000-0000-000000000001/ok.jpg'')'));
 select t.check('stockage : téléversement refusé dans un autre chantier',
