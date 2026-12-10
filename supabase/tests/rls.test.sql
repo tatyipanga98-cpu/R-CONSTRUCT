@@ -69,6 +69,9 @@ begin;
 select t.as_user('00000000-0000-0000-0000-00000000000a');
 select t.check('admin voit les 2 chantiers', t.n('select 1 from public.sites') = 2);
 select t.check('admin lit le journal d''audit', t.n('select 1 from public.audit_log') >= 0);
+select t.check('admin peut enregistrer un pointage historique correctif',
+  not t.raises('insert into public.time_entries (site_id, user_id, check_in_at, check_out_at, statut) values (''10000000-0000-0000-0000-000000000001'', ''00000000-0000-0000-0000-0000000000b2'', ''2020-01-01 08:00:00+00'', ''2020-01-01 17:00:00+00'', ''cloture'')')
+  and t.n('select 1 from public.time_entries where user_id = ''00000000-0000-0000-0000-0000000000b2'' and check_in_at = ''2020-01-01 08:00:00+00'' and check_out_at = ''2020-01-01 17:00:00+00'' and server_closed_at is not null') = 1);
 select t.reset();
 select t.as_user('00000000-0000-0000-0000-0000000000c1');
 select t.check('conducteur voit son chantier seulement', t.n('select 1 from public.sites') = 1);
