@@ -45,9 +45,12 @@
           <p class="greeting">Bonjour,</p>
           <h2 id="home-user-name">—</h2>
         </div>
-        <button class="icon-btn" id="btn-logout" aria-label="Se déconnecter">
+        <div class="topbar-actions">
+          <button class="chip-btn" id="btn-site-add" hidden>+ Chantier</button>
+          <button class="icon-btn" id="btn-logout" aria-label="Se déconnecter">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-        </button>
+          </button>
+        </div>
       </header>
 
       <div class="hero-stats">
@@ -122,7 +125,22 @@
 
   </div>
 
-  <!-- FEUILLES MODALES -->
+  <!-- FEUILLES MODALES -->\n  <div class="sheet-backdrop" id="sheet-site" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-site">
+      <div class="sheet-grip"></div>
+      <h3 id="t-site">Nouveau chantier</h3>
+      <form id="form-site" class="form">
+        <div class="field"><label for="site-name">Nom du chantier</label><input id="site-name" required maxlength="160" placeholder="Ex. : Résidence Mont-Ngafula"></div>
+        <div class="field"><label for="site-address">Adresse</label><input id="site-address" maxlength="240" placeholder="Commune, avenue, référence"></div>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-site">Annuler</button>
+          <button type="submit" class="btn-primary">Créer le chantier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
   <div class="sheet-backdrop" id="sheet-photo" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-photo">
       <div class="sheet-grip"></div>

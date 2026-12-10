@@ -375,3 +375,7 @@ input, select, textarea { font: inherit; }
 .login-status { min-height: 20px; color: rgba(255,255,255,.78); font-size: 13px; line-height: 1.45; }
 .login-status.error { color: #FED7D7; }
 .login-status.success { color: #C6F6D5; }
+
+
+/* Actions groupées de l'en-tête */
+.topbar-actions{display:flex;align-items:center;gap:8px;}
