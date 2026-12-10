@@ -71,6 +71,34 @@ create policy documents_update on public.documents
 create trigger no_delete_documents before delete on public.documents
   for each row execute function app.block_delete();
 
+-- Les métadonnées d'une version sont immuables ; seules publication et archive changent.
+create function app.guard_document() returns trigger
+language plpgsql set search_path = '' as $
+begin
+  if tg_op = 'UPDATE' then
+    if (new.id, new.document_id, new.site_id, new.zone_id, new.title, new.category,
+        new.description, new.file_name, new.storage_path, new.mime_type,
+        new.size_bytes, new.version_number, new.created_by, new.created_at)
+       is distinct from
+       (old.id, old.document_id, old.site_id, old.zone_id, old.title, old.category,
+        old.description, old.file_name, old.storage_path, old.mime_type,
+        old.size_bytes, old.version_number, old.created_by, old.created_at) then
+      raise exception 'Les métadonnées et le fichier d’une version sont immuables ; créez une nouvelle version'
+        using errcode = 'insufficient_privilege';
+    end if;
+    if old.archived and not new.archived then
+      raise exception 'Un document archivé ne peut pas être restauré directement'
+        using errcode = 'insufficient_privilege';
+    end if;
+  end if;
+  return new;
+end $;
+
+create trigger guard_documents before update on public.documents
+  for each row execute function app.guard_document();
+
+
+
 create trigger audit_documents after insert or update on public.documents
   for each row execute function app.audit('title','category','visible_client','archived','version_number');
 
