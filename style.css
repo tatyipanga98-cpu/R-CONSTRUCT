@@ -358,3 +358,12 @@ input, select, textarea { font: inherit; }
   .sheet-backdrop { align-items: center; }
   .sheet { border-radius: 24px; }
 }
+
+
+/* ---------- Connexion par mot de passe ---------- */
+.login-links { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 18px; }
+.link-btn { color: #FFD29A; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 10px; }
+.link-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; border-radius: 6px; }
+#form-password-reset { margin-top: 18px; }
+#form-password-reset .muted { margin-bottom: 14px; }
+#form-password-reset .form-error { margin: 8px 0 12px; }

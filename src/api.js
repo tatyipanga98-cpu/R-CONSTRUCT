@@ -29,8 +29,26 @@ export function createApi(sb, cfg) {
       catch { return null; }
     },
     async getSession() { const { data } = await sb.auth.getSession(); return data.session; },
+    async signIn(email, password) {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(error.message);
+      return data.session;
+    },
+    async sendPasswordReset(email) {
+      const redirectTo = new URL(window.location.pathname, window.location.origin).toString();
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw new Error(error.message);
+    },
+    async updatePassword(password) {
+      const { data, error } = await sb.auth.updateUser({ password });
+      if (error) throw new Error(error.message);
+      return data.user;
+    },
+    onPasswordRecovery(cb) {
+      return sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') cb(session); });
+    },
     onSignedOut(cb) { return sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') cb(); }); },
-    // Le code remis par la direction est un code à usage unique ; selon le mode de génération,
+    // Le code remis par la direction reste utilisé uniquement lors du premier démarrage.
     // Supabase le range sous le type « email » ou « magiclink » : on essaie les deux.
     async verifyCode(email, token) {
       let lastError = null;

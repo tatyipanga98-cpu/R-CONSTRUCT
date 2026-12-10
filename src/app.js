@@ -30,7 +30,7 @@ const S = {
   data: { zones: [], photos: [], reserves: [], reports: [], entries: [], people: [], messages: [] },
   urls: new Map(), urlsAt: 0, blobUrls: new Map(),
   q: [], queue: null, engine: null, stopAuto: null,
-  adminUsers: [], online: navigator.onLine !== false,
+  adminUsers: [], recoverySession: null, online: navigator.onLine !== false,
   pending: { photo: null, reservePhoto: null }, ticker: null, lastActive: Date.now()
 };
 
@@ -85,31 +85,70 @@ function purgeCaches() {
 /* ---------- Connexion ---------- */
 async function showLogin() {
   setNav(false);
+  S.recoverySession = null;
+  $('#form-login').hidden = false;
+  $('#form-password-reset').hidden = true;
+  $('#login-links').hidden = false;
+  $('#form-login').reset();
+  $('#form-password-reset').reset();
+  showError('login-error', '');
+  showError('reset-error', '');
   showScreen('screen-login');
-  $('#login-code').value = '';
   const need = await api.needsBootstrap();
   $('#btn-first-start').hidden = need !== true;
+}
+
+function showPasswordUpdate(session) {
+  S.recoverySession = session ?? null;
+  setNav(false);
+  $('#form-login').hidden = true;
+  $('#login-links').hidden = true;
+  $('#form-password-reset').hidden = false;
+  showError('reset-error', '');
+  showScreen('screen-login');
 }
 
 async function onLogin(e) {
   e.preventDefault();
   const email = $('#login-email').value.trim().toLowerCase();
-  const code = $('#login-code').value.replace(/\s+/g, '');
+  const password = $('#login-password').value;
   const btn = $('#login-submit');
   showError('login-error', ''); busy(btn, true);
   try {
-    const session = await api.verifyCode(email, code);
+    const session = await api.signIn(email, password);
     await enter(session.user.id);
   } catch (err) { showError('login-error', humanError(err)); }
   finally { busy(btn, false); }
 }
 
-async function onEmailCode() {
+async function onForgotPassword() {
   const email = $('#login-email').value.trim().toLowerCase();
   if (!email) return showError('login-error', 'Saisissez d\'abord votre adresse e-mail.');
   showError('login-error', '');
-  try { await api.sendEmailCode(email); toast('Si ce compte existe, un code vient d\'être envoyé.'); }
-  catch { showError('login-error', 'L\'envoi par e-mail n\'est pas disponible. Demandez votre code à la direction.'); }
+  try {
+    await api.sendPasswordReset(email);
+    toast('Si ce compte existe, un lien de réinitialisation vient d\'être envoyé. Vérifiez aussi vos courriers indésirables.');
+  } catch (err) { showError('login-error', humanError(err)); }
+}
+
+async function onPasswordUpdate(e) {
+  e.preventDefault();
+  const password = $('#reset-password').value;
+  const confirmation = $('#reset-password-confirm').value;
+  const btn = $('#reset-submit');
+  showError('reset-error', '');
+  if (password.length < 10) return showError('reset-error', 'Le mot de passe doit contenir au moins 10 caractères.');
+  if (password !== confirmation) return showError('reset-error', 'Les deux mots de passe ne correspondent pas.');
+  busy(btn, true);
+  try {
+    await api.updatePassword(password);
+    const session = S.recoverySession ?? await api.getSession();
+    if (!session?.user) throw new Error('Lien de réinitialisation invalide ou expiré. Demandez-en un nouveau.');
+    S.recoverySession = null;
+    await enter(session.user.id);
+    toast('Mot de passe enregistré. Bienvenue sur R-CONSTRUCT.');
+  } catch (err) { showError('reset-error', humanError(err)); }
+  finally { busy(btn, false); }
 }
 
 async function onBootstrap(e) {
@@ -582,7 +621,7 @@ async function loadAdmin() {
       <h4>${esc(u.nom)}</h4>
       <p class="addr">${esc(u.email || '')}${u.telephone ? ' · ' + esc(u.telephone) : ''}</p>
       <div class="user-row-actions">
-        <button class="btn-small btn-ghost-sm" data-newcode="${esc(u.id)}">Nouveau code</button>
+        <button class="btn-small btn-ghost-sm" data-newcode="${esc(u.id)}">Réinitialiser le mot de passe</button>
         ${u.role !== 'admin' ? `<button class="btn-small btn-ghost-sm" data-assign="${esc(u.id)}">Affecter à un chantier</button>` : ''}
         ${u.id !== mine ? `<button class="btn-small ${u.actif ? 'btn-danger-sm' : 'btn-success'}" data-active="${esc(u.id)}:${u.actif ? 0 : 1}">${u.actif ? 'Désactiver' : 'Réactiver'}</button>` : ''}
       </div></div></article>`).join('') : '<div class="empty">Aucune personne.</div>';
@@ -618,10 +657,15 @@ async function onUserSubmit(e) {
     const payload = { email: $('#user-email').value.trim().toLowerCase(), nom: $('#user-nom').value.trim(), role,
       telephone: $('#user-tel').value.trim(), site_ids: siteId && role !== 'admin' ? [siteId] : [],
       zone_id: role === 'sous_traitant' ? $('#user-zone').value : null };
-    const res = await api.createUser(payload);
+    await api.createUser(payload);
     closeSheet('sheet-user');
-    showCode({ nom: payload.nom, email: payload.email, telephone: payload.telephone }, res.code);
     await loadAdmin();
+    try {
+      await api.sendPasswordReset(payload.email);
+      toast('Compte créé. Un lien pour définir son mot de passe a été envoyé par e-mail.');
+    } catch {
+      toast('Compte créé. La personne devra utiliser « Mot de passe oublié ? » pour définir son mot de passe.');
+    }
   } catch (err) { showError('user-error', humanError(err)); }
   finally { busy(btn, false); }
 }
@@ -629,7 +673,9 @@ async function onUserSubmit(e) {
 /* ---------- Événements ---------- */
 function bind() {
   $('#form-login').addEventListener('submit', onLogin);
-  $('#btn-email-code').addEventListener('click', onEmailCode);
+  $('#btn-forgot-password').addEventListener('click', onForgotPassword);
+  $('#form-password-reset').addEventListener('submit', onPasswordUpdate);
+  api.onPasswordRecovery(session => showPasswordUpdate(session));
   $('#btn-first-start').addEventListener('click', () => showScreen('screen-bootstrap'));
   $('#bs-back').addEventListener('click', () => showScreen('screen-login'));
   $('#form-bootstrap').addEventListener('submit', onBootstrap);
@@ -704,6 +750,22 @@ function bind() {
     await online(async () => { await api.sendMessage(S.siteId, body); closeSheet('sheet-message'); }, 'Message envoyé à l\'équipe');
   });
 
+  // Changer son mot de passe (utilisateur connecté)
+  $('#form-change-pwd').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pwd = $('#pwd-new').value, conf = $('#pwd-confirm').value;
+    showError('pwd-error', '');
+    if (pwd.length < 10) return showError('pwd-error', 'Le mot de passe doit contenir au moins 10 caractères.');
+    if (pwd !== conf) return showError('pwd-error', 'Les deux mots de passe ne correspondent pas.');
+    const btn = $('#pwd-submit'); busy(btn, true);
+    try {
+      await api.updatePassword(pwd);
+      $('#form-change-pwd').reset();
+      toast('Mot de passe mis à jour');
+    } catch (err) { showError('pwd-error', humanError(err)); }
+    finally { busy(btn, false); }
+  });
+
   // Synchronisation
   $('#sync-bar').addEventListener('click', openSyncSheet);
   $('#sync-now').addEventListener('click', async () => { await S.engine.flush(); await refresh(); await openSyncSheet(); });
@@ -739,8 +801,9 @@ function bind() {
     const nc = e.target.closest('[data-newcode]'), as = e.target.closest('[data-assign]'), ac = e.target.closest('[data-active]');
     if (nc) await online(async () => {
       const u = S.adminUsers.find(x => x.id === nc.dataset.newcode);
-      const res = await api.newCode(u.id); showCode(u, res.code);
-    });
+      if (!u?.email) throw new Error('Adresse e-mail introuvable.');
+      await api.sendPasswordReset(u.email);
+    }, 'Lien de réinitialisation envoyé par e-mail.');
     if (as) {
       S.assignUser = as.dataset.assign; showError('assign-error', '');
       $('#assign-site').innerHTML = S.sites.map(s => `<option value="${esc(s.id)}">${esc(s.nom)}</option>`).join('');
@@ -792,7 +855,9 @@ async function boot() {
   }
   let session = null;
   try { session = await api.getSession(); } catch { session = null; }
-  if (session?.user) {
+  if (session?.user && /(?:^|[&#?])type=recovery(?:&|$)/i.test(location.hash + location.search)) {
+    showPasswordUpdate(session);
+  } else if (session?.user) {
     try { await enter(session.user.id, true); } catch (err) { console.error(err); await showLogin(); }
   } else {
     await showLogin();

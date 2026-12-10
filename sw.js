@@ -2,7 +2,7 @@
 // Stratégie : réseau d'abord (toujours la dernière version), copie locale si hors ligne.
 // Les appels à Supabase (autre domaine) ne sont JAMAIS mis en cache : données et photos
 // privées ne sont pas stockées par le service worker.
-const CACHE = 'rconstruct-shell-v1';
+const CACHE = 'rconstruct-shell-v2';
 const SHELL = [
   './', 'index.html', 'style.css', 'config.js', 'manifest.webmanifest', 'logo.jpg',
   'src/app.js', 'src/api.js', 'src/util.js',

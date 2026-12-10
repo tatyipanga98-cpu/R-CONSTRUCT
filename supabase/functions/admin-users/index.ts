@@ -118,7 +118,7 @@ async function handle(req: Request): Promise<Response> {
       if (error) throw new Refus("Compte créé mais affectation refusée : " + error.message, 500);
     }
     await audit(actor, "create_user", uid, { role, email });
-    return json({ user_id: uid, email, code: await accessCode(email) });
+    return json({ user_id: uid, email });
   }
 
   if (action === "new_code") {
