@@ -31,11 +31,11 @@ Application web mobile-first de gestion de chantiers : chantiers, photos, réser
 
 ## 1. État du projet
 
-Le dépôt contient toujours un **prototype front-end actif** en HTML, CSS et JavaScript : l'interface utilise des profils de démonstration et `localStorage`. En parallèle, des fondations techniques ont été ajoutées : schéma PostgreSQL/RLS et stockage privé Supabase, durcissement du pointage, moteur de synchronisation hors ligne, adaptateurs et tests automatisés. Ces fondations ne sont **pas encore raccordées à l'interface**, et les migrations ne sont pas réputées appliquées au projet Supabase de production.
+Le dépôt contient une interface HTML/CSS/JavaScript reliée à Supabase Auth et à un premier chargement des données en lecture seule. Le schéma PostgreSQL/RLS, le stockage privé, le durcissement du pointage, le moteur hors ligne et les adaptateurs sont présents dans le dépôt. **Les migrations doivent encore être appliquées et vérifiées dans un projet Supabase de développement ; les écritures applicatives ne sont pas activées.**
 
-La cible produit reste une migration progressive. Les éléments présents dans le dépôt mais non activés dans l'application sont signalés comme tels.
+Le prototype de démonstration n'est plus le parcours de connexion. Les fonctions de création, modification, publication et pointage restent bloquées tant que leurs opérations serveur et leurs tests d'intégration ne sont pas terminés.
 
-Légende : ✅ présent dans le prototype · 🟡 en cours · 🔜 cible, non implémenté
+Légende : ✅ présent et raccordé · 🟡 présent mais en validation / lecture seule · 🔜 à construire
 
 ## 2. Publics & personas
 
@@ -52,9 +52,9 @@ Légende : ✅ présent dans le prototype · 🟡 en cours · 🔜 cible, non im
 
 ### 3.1 Connexion
 
-- ✅ Sélection d'un profil au démarrage (direction, conducteur, compagnon, client). **Simulation sans mot de passe.**
-- 🔜 Connexion réelle par lien magique ou code à usage unique (OTP). Voir §8.1.
-- 🔜 Rôle imposé par le serveur ; sessions courtes ; déconnexion après inactivité ; révocation d'accès.
+- ✅ Connexion e-mail / mot de passe via Supabase Auth ; session persistante et rôle lu depuis `profiles`.
+- 🟡 Contrôle du profil actif et chargement des données soumis à la RLS ; provisioning des comptes effectué par la direction dans Supabase.
+- 🔜 Réinitialisation de mot de passe dans l'interface, gestion des invitations et déconnexion automatique après inactivité.
 
 ### 3.2 Accueil « Mes chantiers »
 
@@ -114,41 +114,44 @@ Légende : ✅ présent dans le prototype · 🟡 en cours · 🔜 cible, non im
 |---|---|
 | Structure | `index.html` |
 | Style | `style.css` (variables CSS dans `:root`) |
-| Logique | `app.js` (JavaScript sans framework) |
-| Stockage | `localStorage` du navigateur |
-| Build | Aucun |
+| Logique | `app.js` (interface) et `src/data/` (client Supabase et adaptateurs) |
+| Données métier | Supabase Postgres, chargement en lecture seule |
+| Session | Supabase Auth (stockage de session géré par le SDK) |
+| Build | Aucun ; module ESM Supabase chargé depuis esm.sh |
 
 Arborescence :
 
 ```
 index.html   structure de l'application (écrans, feuilles modales, navigation)
 style.css    charte graphique (bleu nuit #1A365D, orange #DD6B20)
-app.js       logique, données de démonstration, stockage localStorage
+app.js       interface et gestion des écrans
+src/data/    initialisation Supabase, authentification et chargement des données
+config.example.js modèle de configuration publique Supabase
 logo.jpg     logo de l'entreprise
 logo.png     icône de l'application
 ```
 
-### 4.2 Cible (à valider avant migration)
+### 4.2 État de l'intégration Supabase
 
 | Couche | Technologie visée |
 |---|---|
-| Frontend | React, Vite, TypeScript |
-| PWA | Service Worker (Workbox), IndexedDB (idb), manifest |
-| Backend | Supabase : Postgres, Auth, Storage, Edge Functions |
-| Tests | Vitest, Testing Library, Playwright |
+| Frontend | HTML, CSS, JavaScript modulaire (interface actuelle) |
+| Backend | Supabase : Postgres, Auth, Storage privé, RLS |
+| Authentification | Supabase Auth e-mail / mot de passe |
+| Tests | Node.js, tests SQL RLS en CI ; tests navigateur et terrain à compléter |
 | CI/CD | GitHub Actions |
-| Hébergement | À préciser (UE) |
+| Hébergement | Statique possible, avec configuration Supabase propre à chaque environnement |
 
 La migration vers la cible fera l'objet d'un découpage en lots (authentification et base de données d'abord, puis synchronisation hors ligne, puis interface).
 
-### 4.3 Architecture cible
+### 4.3 Architecture actuellement raccordée
 
 ```
-PWA (React + Vite + Workbox)
-  ├─ UI mobile-first (design system maison)
-  ├─ Service Worker : cache + app shell
-  ├─ IndexedDB : file d'attente hors ligne
-  └─ Client Supabase (auth, data, storage)
+Navigateur (HTML / CSS / JavaScript)
+  ├─ Écran de connexion Supabase Auth
+  ├─ Adaptateurs de données (modèle Supabase → modèle UI)
+  ├─ Chargement des lignes autorisées par RLS
+  └─ URL signées pour les photos privées
             │ HTTPS / WSS
 Supabase
   ├─ Auth (magic link / OTP)
@@ -177,8 +180,11 @@ Choix : synchronisation maison (file et rejeu) plutôt qu'un moteur tiers. Ce ch
 
 Aucune installation n'est nécessaire.
 
-- **En local** : ouvrez `index.html` dans un navigateur.
-- **Sur GitHub Pages** : déposez les fichiers à la racine du dépôt, puis activez *Settings → Pages → Deploy from a branch → main / (root)*. L'application est alors accessible à `https://tatyipanga98-cpu.github.io/r-construct/`.
+- Copiez `config.example.js` sous le nom `config.js`, puis renseignez l'URL Supabase et la clé publique `anon` / `publishable`.
+- `config.js` est ignoré par Git : configurez-le séparément dans chaque environnement de déploiement.
+- Servez l'application en HTTPS ; le SDK Supabase est importé comme module ESM depuis `esm.sh`.
+- Les migrations doivent être appliquées sur un projet Supabase de test et les comptes doivent posséder une ligne `profiles` active ainsi que leurs affectations `site_members`.
+- N'utilisez jamais la clé `service_role` dans le navigateur.
 
 Cloner le dépôt :
 
@@ -189,28 +195,29 @@ cd r-construct
 
 ## 6. Données et stockage
 
-- Les données sont stockées dans le `localStorage` du navigateur : elles restent sur chaque appareil et ne sont pas partagées.
-- Les photos sont stockées en base64 ; la limite du navigateur (environ 5 Mo) peut être atteinte rapidement, et un avertissement s'affiche alors.
-- Pour réinitialiser les données de démonstration, videz le stockage du site dans les paramètres du navigateur.
+- Les données métier sont chargées depuis Supabase et protégées par les politiques RLS.
+- Les photos résident dans le bucket privé `photos` et sont affichées via des URL signées temporaires.
+- Les anciennes données de démonstration présentes dans le stockage local ne sont plus utilisées comme source métier.
+- L'interface est en lecture seule pendant cette phase : les écritures ne doivent pas être simulées dans `localStorage`.
 
 ## 7. Personnalisation
 
-- **Chantiers, zones, utilisateurs** : modifiez l'objet `SEED` au début de `app.js`.
+- **URL et clé publique Supabase** : configurez `config.js` à partir de `config.example.js`.
 - **Couleurs** : modifiez les variables CSS dans le bloc `:root` de `style.css`.
 
 ## 8. Sécurité (cible)
 
-Cette section est normative pour la version de production. Le prototype actuel ne la respecte pas encore.
+Le modèle de sécurité est appliqué par Supabase Auth, les politiques RLS et les politiques du bucket privé. La connexion et les lectures sont raccordées ; les écritures restent bloquées jusqu'à leur intégration et leur validation.
 
-### 8.1 Authentification sans mot de passe
+### 8.1 Authentification
 
-- Lien magique ou code à usage unique, valable 10 minutes, à usage unique.
-- Invalidation de tous les liens et codes d'un compte à la déconnexion, à la révocation d'accès ou en cas de suspicion.
-- Limitation de débit par compte et par IP ; verrouillage temporaire après tentatives répétées.
-- Sessions : jetons courts signés, rafraîchissement silencieux, déconnexion après inactivité (plus courte pour le client).
-- Aucune clé de service dans le client : seule la clé publique est utilisée, protégée par la RLS.
+- Connexion e-mail / mot de passe via Supabase Auth ; session persistante et rafraîchissement gérés par le SDK.
+- Le rôle et le nom proviennent de `public.profiles` ; aucun rôle n'est sélectionné dans le navigateur.
+- Les comptes sont créés et provisionnés par la direction ; aucune inscription publique n'est exposée.
+- Aucune clé de service dans le client : seule la clé publique anon / publishable est utilisée, protégée par la RLS.
+- La réinitialisation de mot de passe, les invitations et les délais d'inactivité restent à implémenter.
 
-Ce qui n'est pas retenu : mot de passe partagé, compte générique de chantier, lien permanent.
+Les identifiants ne doivent jamais être partagés entre plusieurs travailleurs.
 
 ### 8.2 Rôles et Row Level Security
 
