@@ -7,5 +7,5 @@
 # Node
 node_modules/
 
-# Local public Supabase configuration (never commit credentials)
-config.js
+# Optional local override; never place secret/service_role keys in browser config
+config.local.js
