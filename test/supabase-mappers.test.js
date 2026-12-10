@@ -7,7 +7,7 @@ import {
 
 test('profile mapping preserves server role and does not invent a single chantier', () => {
   assert.deepEqual(mapProfile({ id: 'u-1', nom: 'Rodrigue MVULA', role: 'admin', actif: true }), {
-    id: 'u-1', name: 'Rodrigue MVULA', role: 'admin', chantierId: null, initials: 'RM', actif: true
+    id: 'u-1', name: 'Rodrigue MVULA', role: 'admin', email: '', chantierId: null, initials: 'RM', actif: true
   });
 });
 
