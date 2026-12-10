@@ -1,0 +1,9 @@
+{
+  "name": "r-construct",
+  "private": true,
+  "type": "module",
+  "description": "Prototype R-CONSTRUCT : modules de synchronisation hors ligne (migration PWA)",
+  "scripts": { "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=20" },
+  "devDependencies": { "fake-indexeddb": "^6.0.0" }
+}

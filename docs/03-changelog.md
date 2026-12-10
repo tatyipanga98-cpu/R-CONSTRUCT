@@ -11,6 +11,18 @@ Entrées les plus récentes en haut.
 
 ---
 
+## 2026-12-10 — Intégration du moteur de synchronisation hors ligne
+
+**Type** : INTÉGRATION
+**Statut** : À valider par CI et tests terrain
+
+- Import du module autonome IndexedDB, du moteur de rejeu idempotent et de l'adaptateur supabase-js v2.
+- Les actions hors ligne sont conservées dans l'ordre ; les refus RLS, conflits de version et erreurs réseau sont distingués.
+- Le module reste non branché à l'interface HTML actuelle : aucune bascule du stockage localStorage n'est effectuée.
+- Tests Node ajoutés ; validation CI en cours.
+
+---
+
 ## 2026-12-10 — Durcissement anti-fraude du pointage
 
 **Type** : CORRECTION
