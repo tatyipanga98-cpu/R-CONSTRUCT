@@ -379,3 +379,8 @@ Convention de commit : Conventional Commits.
 ### Sécurité du portail client
 
 Les RPC publiques `portal_photos()`, `portal_reserves()` et `portal_reports()` sont SECURITY INVOKER et ne renvoient que les colonnes publiables. Le filtrage privilégié est effectué par des fonctions dans le schéma privé `app`. Les anciennes vues publiques SECURITY DEFINER ont été retirées.
+
+
+### Indexation des relations
+
+La migration `0005_foreign_key_indexes.sql` ajoute les index manquants sur les clés étrangères utilisées par les jointures et les règles RLS. Le conseiller Supabase ne signale plus de clé étrangère non indexée ; les alertes « index inutilisé » restantes sont normales tant que les tables sont vides.
