@@ -20,7 +20,7 @@ function initials(name = '') {
 
 export function createSupabaseRuntime(config) {
   if (!config?.url || !config?.anonKey) throw new Error('Configuration Supabase absente.');
-  if (!/^https:\/\/[a-z0-9.-]+$/i.test(config.url)) throw new Error('URL Supabase invalide.');
+  if (!( /^https:\/\/[a-z0-9.-]+$/i.test(config.url) || /^http:\/\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/i.test(config.url) )) throw new Error('URL Supabase invalide.');
   let serviceRoleKey = /^sb_secret_/i.test(config.anonKey);
   try {
     const payloadPart = config.anonKey.split('.')[1];
@@ -107,15 +107,21 @@ export function createSupabaseRuntime(config) {
 
     let photoRows, reserveRows, reportRows, timeRows;
     if (profile.role === 'client') {
-      photoRows = unwrap(await client.from('portal_photos')
-        .select('id,site_id,zone_id,storage_path,commentaire,taken_at')
-        .in('site_id', siteIds), 'Chargement des photos publiées');
-      reserveRows = unwrap(await client.from('portal_reserves')
-        .select('id,site_id,zone_id,description,levee_at')
-        .in('site_id', siteIds), 'Chargement des réserves publiées');
-      reportRows = unwrap(await client.from('portal_reports')
-        .select('id,site_id,zone_id,report_date,meteo,tr avaux_realises'.replace(' ', ''))
-        .in('site_id', siteIds), 'Chargement des rapports publiés');
+      if (siteIds.length) {
+        photoRows = unwrap(await client.from('portal_photos')
+          .select('id,site_id,zone_id,storage_path,commentaire,taken_at')
+          .in('site_id', siteIds), 'Chargement des photos publiées');
+        reserveRows = unwrap(await client.from('portal_reserves')
+          .select('id,site_id,zone_id,description,levee_at')
+          .in('site_id', siteIds), 'Chargement des réserves publiées');
+        reportRows = unwrap(await client.from('portal_reports')
+          .select('id,site_id,zone_id,report_date,meteo,travaux_realises')
+          .in('site_id', siteIds), 'Chargement des rapports publiés');
+      } else {
+        photoRows = [];
+        reserveRows = [];
+        reportRows = [];
+      }
       timeRows = [];
     } else {
       [photoRows, reserveRows, reportRows, timeRows] = await Promise.all([
@@ -132,7 +138,6 @@ export function createSupabaseRuntime(config) {
 
     const urlByPath = await signedUrls(photoRows);
     const userById = new Map(users.map(user => [user.id, user]));
-    const photoById = new Map(photoRows.map(row => [row.id, row]));
     const photoUrlById = new Map(photoRows.map(row => [row.id, urlByPath.get(row.storage_path) ?? null]));
 
     const photos = photoRows.map(row => ({
