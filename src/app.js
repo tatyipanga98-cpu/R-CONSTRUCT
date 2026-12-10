@@ -12,7 +12,7 @@ import {
 } from './util.js';
 
 const sb = globalThis.__RC_CLIENT__ ?? globalThis.supabase.createClient(CONFIG.url, CONFIG.key, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const api = createApi(sb, CONFIG);
 
