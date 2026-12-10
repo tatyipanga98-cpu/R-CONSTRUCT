@@ -1,5 +1,3 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.0';
-
 import {
   mapDailyReport, mapPhoto, mapProfile, mapReserve, mapSite,
   mapSiteMembership, mapTimeEntry, mapZone
@@ -18,7 +16,8 @@ function initials(name = '') {
   return name.trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
 }
 
-export function createSupabaseRuntime(config) {
+export function createSupabaseRuntime(config, createClient) {
+  if (typeof createClient !== 'function') throw new Error('SDK Supabase indisponible. Vérifiez votre connexion internet.');
   if (!config?.url || !config?.anonKey) throw new Error('Configuration Supabase absente.');
   if (!( /^https:\/\/[a-z0-9.-]+$/i.test(config.url) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(config.url) )) throw new Error('URL Supabase invalide.');
   let serviceRoleKey = /^sb_secret_/i.test(config.anonKey);
