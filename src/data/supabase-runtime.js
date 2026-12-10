@@ -108,15 +108,9 @@ export function createSupabaseRuntime(config) {
     let photoRows, reserveRows, reportRows, timeRows;
     if (profile.role === 'client') {
       if (siteIds.length) {
-        photoRows = unwrap(await client.from('portal_photos')
-          .select('id,site_id,zone_id,storage_path,commentaire,taken_at')
-          .in('site_id', siteIds), 'Chargement des photos publiées');
-        reserveRows = unwrap(await client.from('portal_reserves')
-          .select('id,site_id,zone_id,description,levee_at')
-          .in('site_id', siteIds), 'Chargement des réserves publiées');
-        reportRows = unwrap(await client.from('portal_reports')
-          .select('id,site_id,zone_id,report_date,meteo,travaux_realises')
-          .in('site_id', siteIds), 'Chargement des rapports publiés');
+        photoRows = unwrap(await client.rpc('portal_photos'), 'Chargement des photos publiées');
+        reserveRows = unwrap(await client.rpc('portal_reserves'), 'Chargement des réserves publiées');
+        reportRows = unwrap(await client.rpc('portal_reports'), 'Chargement des rapports publiés');
       } else {
         photoRows = [];
         reserveRows = [];
