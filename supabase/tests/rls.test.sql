@@ -10,8 +10,10 @@ create function t.reset() returns void language plpgsql as $$
 begin execute 'reset role'; perform set_config('request.jwt.claim.sub', '', true); end $$;
 create function t.n(q text) returns int language plpgsql as $$
 declare n int; begin execute 'select count(*) from (' || q || ') x' into n; return n; end $$;
-create function t.raises(q text) returns boolean language plpgsql as $$
-begin execute q; return false; exception when others then return true; end $$;
+create function t.raises(q text) returns boolean language plpgsql as $
+begin execute q; return false; exception when others then return true; end $;
+create function t.error(q text) returns text language plpgsql as $
+begin execute q; return null; exception when others then return sqlerrm; end $;
 grant usage on schema t to authenticated;
 grant execute on all functions in schema t to authenticated;
 
@@ -208,6 +210,7 @@ select t.check('conducteur peut archiver une photo',
   not t.raises('update public.photos set archived = true where id = ''30000000-0000-0000-0000-000000000003'''));
 select t.check('conducteur consulte les documents de son chantier', t.n('select 1 from public.documents') = 3);
 select t.check('conducteur peut déposer un document', not t.raises('insert into public.documents (document_id,site_id,title,category,file_name,storage_path,mime_type,size_bytes,version_number) values (''62000000-0000-0000-0000-000000000002'',''10000000-0000-0000-0000-000000000001'',''Nouveau devis'',''devis'',''nouveau.pdf'',''10000000-0000-0000-0000-000000000001/62000000-0000-0000-0000-000000000002/v1-new.pdf'',''application/pdf'',900,1)'));
+select t.error('insert into public.documents (document_id,site_id,title,category,file_name,storage_path,mime_type,size_bytes,version_number) values (''62000000-0000-0000-0000-000000000003'',''10000000-0000-0000-0000-000000000001'',''Diagnostic devis'',''devis'',''diagnostic.pdf'',''10000000-0000-0000-0000-000000000001/62000000-0000-0000-0000-000000000003/v1-diag.pdf'',''application/pdf'',900,1)') as document_insert_error;
 select t.check('conducteur ne peut pas modifier le chantier 2',
   t.n('select 1 from public.sites where id = ''10000000-0000-0000-0000-000000000002''') = 0);
 select t.check('conducteur ne peut pas supprimer', t.raises('delete from public.reserves'));
@@ -242,7 +245,7 @@ insert into storage.objects (bucket_id, name) values
   ('documents', '10000000-0000-0000-0000-000000000002/61000000-0000-0000-0000-000000000004/v1-toiture.pdf');
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 -- ph1 a été publiée par le conducteur plus haut : le client voit ph1 et ph2, jamais ph3 ni le chantier 2
-select t.check('stockage : le client ne lit que les photos publiées de son chantier', t.n('select 1 from storage.objects') = 2
+select t.check('stockage : le client ne lit que les photos publiées de son chantier', t.n('select 1 from storage.objects where bucket_id = ''photos''') = 2
   and t.n('select 1 from storage.objects where name like ''%/ph3.jpg'' or name like ''%/ph4.jpg''') = 0);
 select t.check('stockage documents : client voit seulement le document publié', t.n('select 1 from storage.objects where bucket_id = ''documents''') = 1);
 select t.check('stockage documents : client ne peut pas téléverser', t.raises('insert into storage.objects (bucket_id, name) values (''documents'', ''10000000-0000-0000-0000-000000000001/client.pdf'' )'));
@@ -250,7 +253,7 @@ select t.check('stockage : le client ne peut pas téléverser',
   t.raises('insert into storage.objects (bucket_id, name) values (''photos'', ''10000000-0000-0000-0000-000000000001/c.jpg'')'));
 select t.reset();
 select t.as_user('00000000-0000-0000-0000-0000000000b1');
-select t.check('stockage : le compagnon lit les photos de son chantier uniquement', t.n('select 1 from storage.objects') = 3
+select t.check('stockage : le compagnon lit les photos de son chantier uniquement', t.n('select 1 from storage.objects where bucket_id = ''photos''') = 3
   and t.n('select 1 from storage.objects where name like ''%/ph4.jpg''') = 0);
 select t.check('stockage documents : compagnon peut lire les documents du chantier', t.n('select 1 from storage.objects where bucket_id = ''documents''') = 3);
 select t.check('stockage documents : compagnon ne peut pas téléverser', t.raises('insert into storage.objects (bucket_id, name) values (''documents'', ''10000000-0000-0000-0000-000000000001/companion.pdf'' )'));
