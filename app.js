@@ -378,7 +378,7 @@ function renderDocuments() {
     return { current: versions[0], versions };
   }).filter(group => !previous || group.current.category === previous)
     .sort((a, b) => b.current.createdAt.localeCompare(a.current.createdAt));
-  $('#documents-count').textContent = groups.size + (groups.size > 1 ? ' documents' : ' document');
+  $('#documents-count').textContent = items.length + (items.length > 1 ? ' documents' : ' document');
   $('#document-list').innerHTML = items.length ? items.map(({ current, versions }) => {
     const history = versions.map(version => `
       <div class="document-version">
@@ -393,7 +393,7 @@ function renderDocuments() {
           <h3>${esc(current.title)}</h3>
           <p class="document-filename">${esc(current.fileName)} · ${esc(formatFileSize(current.sizeBytes))}</p>
           ${current.description ? `<p class="document-description">${esc(current.description)}</p>` : ''}
-          <p class="document-byline">${esc(current.zoneId ? zoneName(current.zoneId) : 'Tout le chantier')} · ${esc(fmtDay(current.createdAt))}${current.visibleClient ? ' · Visible client' : ''}</p>
+          <p class="document-byline">${esc(current.zoneId ? zoneName(current.zoneId) : 'Tout le chantier')} · ${esc(fmtDay(current.createdAt))} · ${esc(userName(current.createdBy) || 'Équipe')} ${current.visibleClient ? ' · Visible client' : ''}</p>
           <div class="document-actions">
             ${current.url ? `<a class="btn-small btn-primary" href="${esc(current.url)}" target="_blank" rel="noopener">Ouvrir / télécharger</a>` : '<span class="muted">Lien indisponible</span>'}
             ${canManage() ? `<button class="btn-small btn-ghost-sm" data-doc-version="${esc(current.documentId)}">Nouvelle version</button>
