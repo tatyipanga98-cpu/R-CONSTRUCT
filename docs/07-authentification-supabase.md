@@ -62,3 +62,8 @@ Le rôle affiché vient de `profiles`, jamais d'un choix envoyé par le navigate
 ## Revue des alertes Supabase
 
 Les vues publiques initiales ont été remplacées par des RPC publiques SECURITY INVOKER et des fonctions de projection dans le schéma privé `app`. Cela évite d'exposer des vues SECURITY DEFINER dans le schéma API public. La fonction `public.needs_bootstrap()` n'est plus exécutable par `anon` ou `authenticated` ; le contrôle de bootstrap reste réservé au serveur.
+
+
+### Indexation des relations
+
+La migration `0005_foreign_key_indexes.sql` ajoute les index manquants sur les clés étrangères utilisées par les jointures et les règles RLS. Le conseiller Supabase ne signale plus de clé étrangère non indexée ; les alertes « index inutilisé » restantes sont normales tant que les tables sont vides.
