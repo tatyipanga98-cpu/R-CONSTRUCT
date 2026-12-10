@@ -21,9 +21,20 @@
         <p class="tagline">L'art de bâtir des rêves</p>
       </div>
       <div class="login-card">
-        <h2>Choisissez votre profil</h2>
-        <p class="muted">Simulation de connexion (prototype)</p>
-        <div id="user-list" class="user-list"></div>
+        <h2>Connexion sécurisée</h2>
+        <p class="muted">Accédez à votre espace avec votre compte R-CONSTRUCT.</p>
+        <form id="login-form" class="form login-form" autocomplete="on">
+          <div class="field">
+            <label for="login-email">Adresse e-mail</label>
+            <input id="login-email" name="email" type="email" autocomplete="username" required placeholder="nom@entreprise.com">
+          </div>
+          <div class="field">
+            <label for="login-password">Mot de passe</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Votre mot de passe">
+          </div>
+          <button id="login-submit" class="btn-primary btn-block" type="submit">Se connecter</button>
+          <p id="login-status" class="login-status" role="status" aria-live="polite">Connexion à la base sécurisée…</p>
+        </form>
       </div>
     </section>
 
@@ -273,6 +284,8 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="config.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="src/data/bootstrap.js"></script>
 </body>
 </html>
