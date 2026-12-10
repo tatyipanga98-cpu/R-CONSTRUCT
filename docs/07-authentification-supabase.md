@@ -4,9 +4,9 @@
 
 L'écran de sélection de profils de démonstration a été remplacé par une connexion e-mail / mot de passe Supabase Auth. Après authentification, l'application charge le profil actif, les chantiers accessibles par RLS, les zones, les photos, les réserves, les rapports et les pointages autorisés pour le rôle connecté.
 
-Les photos restent dans le bucket privé `photos`. L'interface reçoit des URL signées à durée limitée ; elle ne transforme jamais `storage_path` en URL publique.
+Les photos restent dans le bucket privé `photos`. L'interface reçoit des URL signées à durée limitée ; elle ne transforme jamais `storage_path` en URL publique. La politique Storage valide l'accès client au chemin via une fonction privée qui contrôle publication, archivage et appartenance au chantier.
 
-Le chargement client utilise exclusivement les vues `portal_photos`, `portal_reserves` et `portal_reports`. Il n'interroge pas les tables privées de photos, réserves ou rapports.
+Le chargement client utilise exclusivement les RPC `portal_photos()`, `portal_reserves()` et `portal_reports()`. Les wrappers publics sont `SECURITY INVOKER` ; les fonctions `SECURITY DEFINER` qui filtrent les lignes restent dans le schéma privé `app`, non exposé par PostgREST. Le client n'interroge jamais les tables privées de photos, réserves ou rapports.
 
 **Mode actuel : lecture seule.** Les boutons d'ajout, de modification, de publication et de pointage sont désactivés et les gestionnaires d'événements refusent aussi ces écritures. Le moteur hors ligne n'est pas démarré. Il n'y a donc pas de fausse confirmation d'enregistrement ni de double source de vérité locale / distante.
 
@@ -57,3 +57,8 @@ Le rôle affiché vient de `profiles`, jamais d'un choix envoyé par le navigate
 - Les migrations présentes dans Git ne sont pas automatiquement appliquées au projet Supabase.
 - La clé publique anon/publishable est publique par conception ; la sécurité repose sur Auth, RLS et les politiques Storage.
 - Les essais réels doivent être effectués sur le projet Supabase de développement avant toute bascule de production.
+
+
+## Revue des alertes Supabase
+
+Les vues publiques initiales ont été remplacées par des RPC publiques SECURITY INVOKER et des fonctions de projection dans le schéma privé `app`. Cela évite d'exposer des vues SECURITY DEFINER dans le schéma API public. La fonction `public.needs_bootstrap()` n'est plus exécutable par `anon` ou `authenticated` ; le contrôle de bootstrap reste réservé au serveur.
