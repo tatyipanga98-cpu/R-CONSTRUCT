@@ -54,6 +54,7 @@ let activeChantierId = null;
 let liveTimer = null;
 let pendingPhoto = null;
 let pendingReservePhoto = null;
+let pendingDocumentId = null;
 
 const persist = () => DB.save(db);
 
@@ -151,7 +152,8 @@ function closeSheet(id) {
   $('#' + id).hidden = true;
   pendingPhoto = null;
   pendingReservePhoto = null;
-  if ($$('.sheet-backdrop').every(s => s.hidden)) document.body.style.overflow = '';
+  if (id === 'sheet-document') pendingDocumentId = null;
+  if ($('.sheet-backdrop').every(s => s.hidden)) document.body.style.overflow = '';
 }
 
 function fillZoneSelect(select, selected = '') {
@@ -250,6 +252,7 @@ function renderAll() {
   if (!currentUser) return;
   renderHome();
   renderPhotos();
+  renderDocuments();
   renderReserves();
   renderRapports();
   renderProfil();
@@ -257,6 +260,8 @@ function renderAll() {
   $('#photo-chantier').textContent = label;
   $('#reserve-chantier').textContent = label;
   $('#rapport-chantier').textContent = label;
+  $('#documents-site').textContent = label;
+  $('#btn-document-add').hidden = !canManage() || !activeChantierId;
   $('#btn-zone-add').hidden = !canManage() || !activeChantierId;
   $('#btn-site-add').hidden = currentUser.role !== 'admin';
 }
@@ -327,6 +332,99 @@ function openLightbox(id) {
   btn.dataset.id = id;
   btn.textContent = p.visibleClient ? 'Retirer du portail' : 'Publier au client';
   openSheet('sheet-lightbox');
+}
+
+
+/* ---------- Bibliothèque documentaire ---------- */
+const DOCUMENT_CATEGORIES = {
+  plan_architecture: 'Plan d’architecture',
+  plan_technique: 'Plan technique',
+  devis: 'Devis et métrés',
+  contrat: 'Contrat / marché',
+  cahier_charges: 'Cahier des charges',
+  rapport_technique: 'Rapport technique',
+  facture: 'Facture',
+  autre: 'Autre document'
+};
+
+function formatFileSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '—';
+  if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' Ko';
+  return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' Mo';
+}
+
+function documentIcon(fileName) {
+  const ext = String(fileName || '').split('.').pop().toLowerCase();
+  if (ext === 'pdf') return 'PDF';
+  if (['doc','docx'].includes(ext)) return 'DOC';
+  if (['xls','xlsx','xlsm'].includes(ext)) return 'XLS';
+  if (['dwg','dxf'].includes(ext)) return 'CAD';
+  if (['jpg','jpeg','png','webp'].includes(ext)) return 'IMG';
+  return ext.toUpperCase().slice(0, 4) || 'FILE';
+}
+
+function renderDocuments() {
+  const filter = $('#document-category-filter');
+  if (!filter) return;
+  const previous = filter.value;
+  const rows = (db.documents || []).filter(item => item.chantierId === activeChantierId);
+  const groups = new Map();
+  rows.forEach(item => {
+    if (!groups.has(item.documentId)) groups.set(item.documentId, []);
+    groups.get(item.documentId).push(item);
+  });
+  const items = [...groups.values()].map(versions => {
+    versions.sort((a, b) => b.version - a.version);
+    return { current: versions[0], versions };
+  }).filter(group => !previous || group.current.category === previous)
+    .sort((a, b) => b.current.createdAt.localeCompare(a.current.createdAt));
+  $('#documents-count').textContent = groups.size + (groups.size > 1 ? ' documents' : ' document');
+  $('#document-list').innerHTML = items.length ? items.map(({ current, versions }) => {
+    const history = versions.map(version => `
+      <div class="document-version">
+        <div><strong>Version ${Number(version.version)}</strong><small>${esc(fmtDateTime(version.createdAt))} · ${esc(formatFileSize(version.sizeBytes))}</small></div>
+        ${version.url ? `<a class="btn-small btn-ghost-sm" href="${esc(version.url)}" target="_blank" rel="noopener">Télécharger</a>` : '<span class="muted">Lien indisponible</span>'}
+      </div>`).join('');
+    return `
+      <article class="document-card">
+        <div class="document-filetype">${esc(documentIcon(current.fileName))}</div>
+        <div class="document-main">
+          <div class="document-meta"><span>${esc(DOCUMENT_CATEGORIES[current.category] || current.category)}</span><span>V${Number(current.version)}</span></div>
+          <h3>${esc(current.title)}</h3>
+          <p class="document-filename">${esc(current.fileName)} · ${esc(formatFileSize(current.sizeBytes))}</p>
+          ${current.description ? `<p class="document-description">${esc(current.description)}</p>` : ''}
+          <p class="document-byline">${esc(zoneName(current.zoneId))} · ${esc(fmtDay(current.createdAt))}${current.visibleClient ? ' · Visible client' : ''}</p>
+          <div class="document-actions">
+            ${current.url ? `<a class="btn-small btn-primary" href="${esc(current.url)}" target="_blank" rel="noopener">Ouvrir / télécharger</a>` : '<span class="muted">Lien indisponible</span>'}
+            ${canManage() ? `<button class="btn-small btn-ghost-sm" data-doc-version="${esc(current.documentId)}">Nouvelle version</button>
+              <button class="btn-small btn-ghost-sm" data-doc-visible="${esc(current.documentId)}">${current.visibleClient ? 'Masquer au client' : 'Partager au client'}</button>
+              <button class="btn-small btn-danger-sm" data-doc-archive="${esc(current.documentId)}">Archiver</button>` : ''}
+          </div>
+          ${versions.length > 1 ? `<details class="document-history"><summary>Historique · ${versions.length} versions</summary>${history}</details>` : ''}
+        </div>
+      </article>`;
+  }).join('') : '<div class="empty">Aucun document pour ce chantier. Les plans, devis et pièces techniques que vous ajouterez apparaîtront ici.</div>';
+}
+
+function openDocumentSheet(document = null) {
+  $('#form-document').reset();
+  pendingDocumentId = document?.documentId || null;
+  $('#t-document').textContent = document ? 'Déposer une nouvelle version' : 'Ajouter un document';
+  $('#document-submit').textContent = document ? 'Enregistrer la nouvelle version' : 'Enregistrer le document';
+  $('#document-title').value = document?.title || '';
+  $('#document-title').readOnly = Boolean(document);
+  $('#document-category').value = document?.category || 'plan_architecture';
+  $('#document-description').value = document?.description || '';
+  $('#document-visible').checked = document?.visibleClient === true;
+  $('#document-file-name').textContent = document
+    ? 'La nouvelle version sera ajoutée à l’historique de ce document.'
+    : 'PDF, Word, Excel, PowerPoint, images, DWG ou DXF · 50 Mo maximum.';
+  const zone = $('#document-zone');
+  zone.innerHTML = '<option value="">Tout le chantier</option>' +
+    zonesActives().map(item => `<option value="${esc(item.id)}">${esc(item.nom)}</option>`).join('');
+  zone.value = document?.zoneId || '';
+  $('#document-visible-row').hidden = isClient();
+  openSheet('sheet-document');
 }
 
 /* ---------- Réserves ---------- */
@@ -516,6 +614,55 @@ function bindEvents() {
       nom, adresse: $('#site-address').value
     }), 'Chantier créé. Ajoutez maintenant ses zones.');
     if (ok) closeSheet('sheet-site');
+  });
+
+
+  // Documents : dépôt, versions, partage et archivage logique.
+  $('#btn-document-add').addEventListener('click', () => {
+    if (!canManage() || !activeChantierId) return;
+    openDocumentSheet();
+  });
+  $('#document-category-filter').addEventListener('change', renderDocuments);
+  $('#document-file').addEventListener('change', e => {
+    const file = e.target.files[0];
+    $('#document-file-name').textContent = file
+      ? file.name + ' · ' + formatFileSize(file.size)
+      : 'PDF, Word, Excel, PowerPoint, images, DWG ou DXF · 50 Mo maximum.';
+  });
+  $('#form-document').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!canManage() || !activeChantierId) return showToast('Action réservée à la direction ou au conducteur.');
+    const file = $('#document-file').files[0];
+    if (!file) return showToast('Choisissez le fichier à déposer.');
+    const ok = await runWrite(() => window.RC_RUNTIME.uploadDocument({
+      siteId: activeChantierId, zoneId: $('#document-zone').value,
+      title: $('#document-title').value, category: $('#document-category').value,
+      description: $('#document-description').value,
+      visibleClient: $('#document-visible').checked, file, documentId: pendingDocumentId
+    }), pendingDocumentId ? 'Nouvelle version enregistrée.' : 'Document ajouté au chantier.');
+    if (ok) closeSheet('sheet-document');
+  });
+  $('#document-list').addEventListener('click', async e => {
+    const version = e.target.closest('[data-doc-version]');
+    if (version) {
+      const doc = (db.documents || []).find(item => item.documentId === version.dataset.docVersion);
+      if (doc) openDocumentSheet(doc);
+      return;
+    }
+    const visible = e.target.closest('[data-doc-visible]');
+    if (visible) {
+      const doc = (db.documents || []).find(item => item.documentId === visible.dataset.docVisible);
+      if (!doc || !canManage()) return;
+      await runWrite(() => window.RC_RUNTIME.setDocumentVisibility({
+        documentId: doc.documentId, visible: !doc.visibleClient
+      }), doc.visibleClient ? 'Document masqué au client.' : 'Document partagé avec le client.');
+      return;
+    }
+    const archive = e.target.closest('[data-doc-archive]');
+    if (archive) {
+      if (!canManage() || !confirm('Archiver ce document et toutes ses versions ? Les fichiers seront conservés dans le stockage privé.')) return;
+      await runWrite(() => window.RC_RUNTIME.archiveDocument({ documentId: archive.dataset.docArchive }), 'Document archivé.');
+    }
   });
 
   // Sélection du chantier (admin) : pilote tous les modules
