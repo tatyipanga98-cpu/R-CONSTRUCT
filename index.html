@@ -91,6 +91,36 @@
       <input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
     </section>
 
+
+    <!-- DOCUMENTS -->
+    <section id="screen-documents" class="screen">
+      <header class="topbar">
+        <div>
+          <p class="greeting" id="documents-site">—</p>
+          <h2>Documents</h2>
+        </div>
+        <button class="chip-btn" id="btn-document-add" hidden>+ Ajouter</button>
+      </header>
+      <div class="documents-intro">
+        <div><span class="eyebrow">BIBLIOTHÈQUE DU CHANTIER</span><p>Plans, devis, contrats et pièces techniques réunis au même endroit.</p></div>
+        <span class="documents-count" id="documents-count">0 fichier</span>
+      </div>
+      <div class="filter-bar">
+        <select id="document-category-filter" aria-label="Filtrer par catégorie">
+          <option value="">Toutes les catégories</option>
+          <option value="plan_architecture">Plans d’architecture</option>
+          <option value="plan_technique">Plans techniques</option>
+          <option value="devis">Devis et métrés</option>
+          <option value="contrat">Contrats et marchés</option>
+          <option value="cahier_charges">Cahiers des charges</option>
+          <option value="rapport_technique">Rapports techniques</option>
+          <option value="facture">Factures</option>
+          <option value="autre">Autres documents</option>
+        </select>
+      </div>
+      <div id="document-list" class="document-list"></div>
+    </section>
+
     <!-- RÉSERVES -->
     <section id="screen-reserves" class="screen">
       <header class="topbar">
@@ -280,6 +310,45 @@
     </div>
   </div>
 
+
+  <div class="sheet-backdrop" id="sheet-document" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-document">
+      <div class="sheet-grip"></div>
+      <p class="eyebrow">ARCHIVES DU CHANTIER</p>
+      <h3 id="t-document">Ajouter un document</h3>
+      <form id="form-document" class="form">
+        <div class="field"><label for="document-title">Titre du document</label><input id="document-title" required maxlength="180" placeholder="Ex. : Plan architectural — niveau RDC"></div>
+        <div class="field"><label for="document-category">Catégorie</label>
+          <select id="document-category" required>
+            <option value="plan_architecture">Plan d’architecture</option>
+            <option value="plan_technique">Plan technique / structure / électricité</option>
+            <option value="devis">Devis et métrés</option>
+            <option value="contrat">Contrat / marché</option>
+            <option value="cahier_charges">Cahier des charges</option>
+            <option value="rapport_technique">Rapport technique</option>
+            <option value="facture">Facture</option>
+            <option value="autre">Autre document</option>
+          </select>
+        </div>
+        <div class="field"><label for="document-zone">Zone concernée (facultatif)</label><select id="document-zone"><option value="">Tout le chantier</option></select></div>
+        <div class="field"><label for="document-description">Description / référence (facultatif)</label><textarea id="document-description" rows="2" maxlength="1000" placeholder="Référence du plan, bureau d’études, observations…"></textarea></div>
+        <div class="field">
+          <label class="btn-ghost btn-block file-label" for="document-file">Choisir un fichier</label>
+          <input id="document-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.dwg,.dxf" class="sr-only" required>
+          <p class="field-hint" id="document-file-name">PDF, Word, Excel, PowerPoint, images, DWG ou DXF · 50 Mo maximum.</p>
+        </div>
+        <label class="toggle-row" id="document-visible-row">
+          <input type="checkbox" id="document-visible">
+          <span>Autoriser la consultation par le client</span>
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-close="sheet-document">Annuler</button>
+          <button type="submit" class="btn-primary" id="document-submit">Enregistrer le document</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- NAVIGATION BASSE -->
   <nav class="bottom-nav" id="bottom-nav" hidden>
     <button class="nav-item active" data-target="screen-home">
@@ -289,6 +358,10 @@
     <button class="nav-item" data-target="screen-photos">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/></svg>
       <span>Photos</span>
+    </button>
+    <button class="nav-item" data-target="screen-documents">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
+      <span>Documents</span>
     </button>
     <button class="nav-item" data-target="screen-reserves">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
