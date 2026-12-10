@@ -384,3 +384,8 @@ Les RPC publiques `portal_photos()`, `portal_reserves()` et `portal_reports()` s
 ### Indexation des relations
 
 La migration `0005_foreign_key_indexes.sql` ajoute les index manquants sur les clés étrangères utilisées par les jointures et les règles RLS. Le conseiller Supabase ne signale plus de clé étrangère non indexée ; les alertes « index inutilisé » restantes sont normales tant que les tables sont vides.
+
+
+## État actuel de l'intégration
+
+L'authentification Supabase, la lecture sécurisée et les écritures métier de base sont intégrées dans la branche `integration/phase-1`. Les limites restantes et les opérations disponibles sont détaillées dans [`docs/08-operations-ecriture.md`](docs/08-operations-ecriture.md). La branche `main` et le déploiement restent inchangés.
