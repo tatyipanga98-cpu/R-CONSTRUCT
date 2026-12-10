@@ -142,6 +142,7 @@ select t.check('compagnon ne peut pas publier un rapport',
   t.raises('insert into public.daily_reports (site_id, travaux_realises, visible_client) values (''10000000-0000-0000-0000-000000000001'', ''x'', true)'));
 select t.check('compagnon peut déposer un rapport',
   not t.raises('insert into public.daily_reports (site_id, travaux_realises) values (''10000000-0000-0000-0000-000000000001'', ''Maçonnerie'')'));
+-- Régressions anti-fraude : identité, heures et statut ne viennent jamais du client.
 select t.check('pointage terrain : identité, arrivée et statut imposés par le serveur',
   not t.raises('insert into public.time_entries (site_id, user_id, check_in_at, check_out_at, statut, archived) values (''10000000-0000-0000-0000-000000000001'', ''00000000-0000-0000-0000-0000000000c1'', ''2000-01-01 08:00:00+00'', ''2099-01-01 18:00:00+00'', ''cloture'', true)')
   and t.n('select 1 from public.time_entries where user_id = ''00000000-0000-0000-0000-0000000000b1'' and check_in_at > now() - interval ''1 minute'' and check_out_at is null and statut = ''en_cours'' and not archived and server_closed_at is null') = 1);
