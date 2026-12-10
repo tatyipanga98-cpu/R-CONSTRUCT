@@ -103,3 +103,14 @@ vers FlutterFlow + Supabase.
 - Fait : …
 - Résultat : …
 - Suite : …
+
+
+## 2026-12-10 — Écritures métier Supabase
+
+- PR #6 fusionnée dans `integration/phase-1` : Authentification et lecture sécurisée.
+- PR #7 fusionnée dans `integration/phase-1` : création de chantiers / zones, photos privées, réserves, rapports et pointages.
+- Relecture depuis Supabase après chaque écriture confirmée ; le navigateur ne persiste plus les données métier localement.
+- Tests Node et vérification syntaxique CI réussis sur la version intégrée.
+- Test transactionnel de flux d'écriture sur Supabase terminé avec `ROLLBACK` ; aucune donnée d'essai conservée.
+- Gestion des comptes, affectations, archivage / édition, synchronisation hors ligne et exports restent à finaliser.
+- Aucun merge vers `main` et aucun déploiement.
