@@ -3,8 +3,20 @@
 Migrations : `supabase/migrations/`. Tests : `supabase/tests/`
 (`bash supabase/tests/run-local.sh` lance 75 vérifications sur un PostgreSQL jetable).
 
-**Statut : écrit et testé en local, jamais appliqué.** Aucun projet Supabase
-R-CONSTRUCT n'existe encore : le créer (région UE, coût) est une décision à prendre.
+**Statut : appliqué au projet Supabase `r-construct`** (réf. `psrtngppaobvvnrkohdi`, région `eu-central-1`
+Francfort, créé le 2026-12-09). Les 4 migrations ont été appliquées dans l'ordre (types et tables,
+fonctions et triggers, politiques et vues, stockage) et les tests d'accès ont été rejoués sur ce projet
+(74 contrôles, 0 échec) dans une transaction annulée : la base est restée vide.
+Pour libérer une place sur l'offre gratuite (2 projets actifs), EG2026 a été mis en pause à la demande de la direction.
+
+## Avertissement de sécurité Supabase connu et accepté
+
+Le contrôle de sécurité de Supabase signale 3 erreurs « Security Definer View » : `portal_photos`,
+`portal_reserves`, `portal_reports`. C'est voulu. Ces vues doivent contourner la RLS pour exposer
+au client **uniquement certaines colonnes** de lignes qu'il ne peut pas lire directement (pas d'auteur,
+pas d'assigné, pas d'incidents). Chaque vue filtre elle-même sur `app.my_role() = 'client'`, le
+rattachement au chantier et la publication ; les tests le vérifient. Toute nouvelle vue du portail doit
+reprendre ce filtre. Les autres contrôles de sécurité ne remontent rien.
 
 ## Ce qui est implémenté
 
