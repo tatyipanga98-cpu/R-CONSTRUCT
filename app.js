@@ -198,6 +198,9 @@ async function authenticate(email, password) {
     await loadAuthenticatedWorkspace();
     showToast(`Bienvenue, ${currentUser.name.split(' ')[0]}`);
   } catch (error) {
+    try { await window.RC_RUNTIME.signOut(); } catch { /* Le formulaire reste disponible même si le nettoyage échoue. */ }
+    currentUser = null;
+    db = { users: [], chantiers: [], zones: [], photos: [], reserves: [], rapports: [], pointages: [] };
     status.classList.add('error');
     status.textContent = error.message || 'Connexion impossible. Vérifiez vos identifiants.';
   } finally {
@@ -256,7 +259,7 @@ function renderHome() {
   } else {
     $('#stat-label-2').textContent = 'Réserves ouvertes';
     $('#stat-reserves').textContent = db.reserves.filter(r =>
-      ids.includes(r.chantierId) && r.statut === 'ouverte').length;
+      ids.includes(r.chantierId) && r.statut !== 'levee').length;
   }
 
   $('#chantier-list').innerHTML = list.length ? list.map(c => `
@@ -709,6 +712,7 @@ async function init() {
     const session = await window.RC_RUNTIME.getSession();
     if (session) await loadAuthenticatedWorkspace();
   } catch (error) {
+    try { await window.RC_RUNTIME.signOut(); } catch { /* Session locale invalidée au prochain accès. */ }
     renderLogin('Session à renouveler : ' + error.message);
   }
 }
