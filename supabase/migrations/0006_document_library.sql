@@ -73,7 +73,7 @@ create trigger no_delete_documents before delete on public.documents
 
 -- Les métadonnées d'une version sont immuables ; seules publication et archive changent.
 create function app.guard_document() returns trigger
-language plpgsql set search_path = '' as $
+language plpgsql set search_path = '' as $guard$
 begin
   if tg_op = 'UPDATE' then
     if (new.id, new.document_id, new.site_id, new.zone_id, new.title, new.category,
@@ -92,7 +92,7 @@ begin
     end if;
   end if;
   return new;
-end $;
+end $guard$;
 
 create trigger guard_documents before update on public.documents
   for each row execute function app.guard_document();
