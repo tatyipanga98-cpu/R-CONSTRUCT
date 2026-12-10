@@ -11,6 +11,19 @@ Entrées les plus récentes en haut.
 
 ---
 
+## 2026-12-10 — Durcissement anti-fraude du pointage
+
+**Type** : CORRECTION
+**Statut** : À vérifier par CI
+
+- Ajout de la migration `0003_harden_time_entry_guard.sql`.
+- Pour les compagnons et sous-traitants, l'identité, l'heure d'arrivée, l'état initial et l'archivage sont imposés côté serveur.
+- À la clôture, l'heure de sortie et l'horodatage serveur sont générés par PostgreSQL ; un pointage clôturé ne peut plus être modifié par l'utilisateur terrain.
+- Tests de régression ajoutés pour les tentatives d'antidatage, d'usurpation d'identité et de falsification de l'heure de sortie.
+- Exécution locale non disponible dans l'environnement actuel ; ne pas considérer ces tests comme validés avant le passage de la CI.
+
+---
+
 ## 2026-12-09 — Schéma Supabase et tests RLS (lot 1)
 
 **Type** : DÉCISION
