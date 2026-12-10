@@ -176,6 +176,15 @@
     <section id="screen-profil" class="screen">
       <header class="topbar"><div><p class="greeting">Mon espace</p><h2>Profil</h2></div></header>
       <div class="profil-card" id="profil-card"></div>
+      <section class="pwd-card" aria-labelledby="pwd-title">
+        <h3 id="pwd-title" class="section-title">Mon mot de passe</h3>
+        <form id="form-change-pwd" class="form">
+          <div class="field"><label for="pwd-new">Nouveau mot de passe (10 caractères minimum)</label><input id="pwd-new" type="password" required minlength="10" autocomplete="new-password"></div>
+          <div class="field"><label for="pwd-confirm">Confirmer le mot de passe</label><input id="pwd-confirm" type="password" required minlength="10" autocomplete="new-password"></div>
+          <p id="pwd-error" class="form-error" role="alert" hidden></p>
+          <button type="submit" class="btn-primary btn-block" id="pwd-submit">Enregistrer le mot de passe</button>
+        </form>
+      </section>
       <div id="client-block" class="pointage-block" hidden></div>
       <div id="pointage-block" class="pointage-block"></div>
       <div id="pointage-history"></div>

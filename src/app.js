@@ -750,6 +750,22 @@ function bind() {
     await online(async () => { await api.sendMessage(S.siteId, body); closeSheet('sheet-message'); }, 'Message envoyé à l\'équipe');
   });
 
+  // Changer son mot de passe (utilisateur connecté)
+  $('#form-change-pwd').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pwd = $('#pwd-new').value, conf = $('#pwd-confirm').value;
+    showError('pwd-error', '');
+    if (pwd.length < 10) return showError('pwd-error', 'Le mot de passe doit contenir au moins 10 caractères.');
+    if (pwd !== conf) return showError('pwd-error', 'Les deux mots de passe ne correspondent pas.');
+    const btn = $('#pwd-submit'); busy(btn, true);
+    try {
+      await api.updatePassword(pwd);
+      $('#form-change-pwd').reset();
+      toast('Mot de passe mis à jour');
+    } catch (err) { showError('pwd-error', humanError(err)); }
+    finally { busy(btn, false); }
+  });
+
   // Synchronisation
   $('#sync-bar').addEventListener('click', openSyncSheet);
   $('#sync-now').addEventListener('click', async () => { await S.engine.flush(); await refresh(); await openSyncSheet(); });
