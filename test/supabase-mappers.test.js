@@ -70,3 +70,12 @@ test('malformed database rows fail loudly instead of producing partial UI record
   assert.throws(() => mapSite({ id: 's1' }), /incomplet/);
   assert.throws(() => mapZone({ id: 'z1', nom: 'RDC' }), /incomplète/);
 });
+
+test('profile initials tolerate leading, trailing and repeated spaces', () => {
+  const mapped = mapProfile({
+    id: 'u-2', nom: '  Ana   KABONGO  ', role: 'sous_traitant', email: 'ana@example.test', actif: true
+  });
+  assert.equal(mapped.initials, 'AK');
+  assert.equal(mapped.role, 'sous_traitant');
+  assert.equal(mapped.email, 'ana@example.test');
+});
