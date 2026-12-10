@@ -5,7 +5,7 @@
 Le dépôt contient deux générations qui ne doivent pas être confondues :
 
 - l'interface HTML/JavaScript actuelle, dont les noms de champs et identifiants viennent d'un prototype local ;
-- le schéma Supabase, dont les identifiants sont des UUID et dont les droits sont imposés par Auth, RLS et les vues du portail client.
+- le schéma Supabase, dont les identifiants sont des UUID et dont les droits sont imposés par Auth, RLS et les RPC du portail client.
 
 `src/data/supabase-mappers.js` est une couche de traduction **en lecture uniquement**. Elle ne crée pas de client Supabase, ne démarre aucune session, ne fait aucune requête et ne pousse aucune donnée. Les tests vérifient les conversions de champs.
 
@@ -43,3 +43,8 @@ Le dépôt contient deux générations qui ne doivent pas être confondues :
 - Tests d'intégration contre un projet Supabase de test, puis essais terrain.
 
 **État :** contrat de lecture et conversions testées ; aucun branchement à Supabase ni changement de comportement de l'application active dans cette étape.
+
+
+## Projection du portail client
+
+Depuis la migration `0004_portal_rpc_functions.sql`, les anciennes vues publiques `portal_*` sont remplacées par des RPC publiques SECURITY INVOKER. Elles délèguent à des fonctions SECURITY DEFINER situées dans le schéma privé `app`, qui ne fait pas partie des schémas exposés par l'API. Les fonctions ne renvoient que les colonnes explicitement autorisées. L'accès Storage aux photos publiées passe par un contrôle privé du chemin.
