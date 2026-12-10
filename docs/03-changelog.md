@@ -11,6 +11,17 @@ Entrées les plus récentes en haut.
 
 ---
 
+## 2026-12-09 — Schéma Supabase et tests RLS (lot 1)
+
+**Type** : DÉCISION
+**Statut** : Ouvert
+
+- Migrations SQL écrites d'après la matrice de permissions (5 rôles, archivage seul, `visible_client` à `false`).
+- 75 tests d'accès croisés passent sur PostgreSQL local ; non appliqué à un projet Supabase.
+- Trois écarts entre documents à trancher (géolocalisation, rôles, purge RGPD) : voir `04-schema-supabase.md`.
+
+---
+
 ## 2026-11-06 — Initialisation du projet
 
 **Type** : DÉCISION
