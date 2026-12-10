@@ -14,7 +14,7 @@ Entrées les plus récentes en haut.
 ## 2026-12-10 — Intégration du moteur de synchronisation hors ligne
 
 **Type** : INTÉGRATION
-**Statut** : À valider par CI et tests terrain
+**Statut** : CI validée ; tests terrain à faire
 
 - Import du module autonome IndexedDB, du moteur de rejeu idempotent et de l'adaptateur supabase-js v2.
 - Les actions hors ligne sont conservées dans l'ordre ; les refus RLS, conflits de version et erreurs réseau sont distingués.
@@ -26,7 +26,7 @@ Entrées les plus récentes en haut.
 ## 2026-12-10 — Durcissement anti-fraude du pointage
 
 **Type** : CORRECTION
-**Statut** : À vérifier par CI
+**Statut** : CI RLS validée ; tests terrain à faire
 
 - Ajout de la migration `0003_harden_time_entry_guard.sql`.
 - Pour les compagnons et sous-traitants, l'identité, l'heure d'arrivée, l'état initial et l'archivage sont imposés côté serveur.
