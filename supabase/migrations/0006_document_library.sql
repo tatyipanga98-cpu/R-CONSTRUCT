@@ -97,8 +97,6 @@ end $guard$;
 create trigger guard_documents before update on public.documents
   for each row execute function app.guard_document();
 
-
-
 create trigger audit_documents after insert or update on public.documents
   for each row execute function app.audit('title','category','visible_client','archived','version_number');
 
@@ -131,18 +129,14 @@ create policy documents_objects_insert on storage.objects
     bucket_id = 'documents'
     and (select app.my_role()) in ('admin','conducteur')
     and app.is_member(app.path_site(name))
-    and lower(name) ~ '\\.(pdf|doc|docx|xls|xlsx|xlsm|ppt|pptx|jpg|jpeg|png|webp|dwg|dxf)
-
-create policy documents_objects_select on storage.objects
-  for select to authenticated
-  using (
-    bucket_id = 'documents'
-    and exists (
-      select 1 from public.documents d
-      where d.storage_path = name and not d.archived
+    and (
+      lower(name) like '%.pdf' or lower(name) like '%.doc' or lower(name) like '%.docx'
+      or lower(name) like '%.xls' or lower(name) like '%.xlsx' or lower(name) like '%.xlsm'
+      or lower(name) like '%.ppt' or lower(name) like '%.pptx'
+      or lower(name) like '%.jpg' or lower(name) like '%.jpeg'
+      or lower(name) like '%.png' or lower(name) like '%.webp'
+      or lower(name) like '%.dwg' or lower(name) like '%.dxf'
     )
-  );
-
   );
 
 create policy documents_objects_select on storage.objects
