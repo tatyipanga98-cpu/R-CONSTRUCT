@@ -374,3 +374,8 @@ Convention de commit : Conventional Commits.
 ---
 
 *Ce README est un document vivant. Toute évolution du produit doit être répercutée ici, en particulier sur les sections Sécurité et RGPD.*
+
+
+### Sécurité du portail client
+
+Les RPC publiques `portal_photos()`, `portal_reserves()` et `portal_reports()` sont SECURITY INVOKER et ne renvoient que les colonnes publiables. Le filtrage privilégié est effectué par des fonctions dans le schéma privé `app`. Les anciennes vues publiques SECURITY DEFINER ont été retirées.
