@@ -13,4 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
+      - run: node --check app.js
+      - run: node --check src/data/supabase-mappers.js
+      - run: node --check src/data/supabase-runtime.js
+      - run: node --check src/data/bootstrap.js
       - run: npm test
