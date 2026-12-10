@@ -12,8 +12,6 @@ create function t.n(q text) returns int language plpgsql as $$
 declare n int; begin execute 'select count(*) from (' || q || ') x' into n; return n; end $$;
 create function t.raises(q text) returns boolean language plpgsql as $func$
 begin execute q; return false; exception when others then return true; end $func$;
-create function t.error(q text) returns text language plpgsql as $func$
-begin execute q; return null; exception when others then return sqlerrm; end $func$;
 grant usage on schema t to authenticated;
 grant execute on all functions in schema t to authenticated;
 
@@ -210,7 +208,6 @@ select t.check('conducteur peut archiver une photo',
   not t.raises('update public.photos set archived = true where id = ''30000000-0000-0000-0000-000000000003'''));
 select t.check('conducteur consulte les documents de son chantier', t.n('select 1 from public.documents') = 3);
 select t.check('conducteur peut déposer un document', not t.raises('insert into public.documents (document_id,site_id,title,category,file_name,storage_path,mime_type,size_bytes,version_number) values (''62000000-0000-0000-0000-000000000002'',''10000000-0000-0000-0000-000000000001'',''Nouveau devis'',''devis'',''nouveau.pdf'',''10000000-0000-0000-0000-000000000001/62000000-0000-0000-0000-000000000002/v1-new.pdf'',''application/pdf'',900,1)'));
-select t.error('insert into public.documents (document_id,site_id,title,category,file_name,storage_path,mime_type,size_bytes,version_number) values (''62000000-0000-0000-0000-000000000003'',''10000000-0000-0000-0000-000000000001'',''Diagnostic devis'',''devis'',''diagnostic.pdf'',''10000000-0000-0000-0000-000000000001/62000000-0000-0000-0000-000000000003/v1-diag.pdf'',''application/pdf'',900,1)') as document_insert_error;
 select t.check('conducteur ne peut pas modifier le chantier 2',
   t.n('select 1 from public.sites where id = ''10000000-0000-0000-0000-000000000002''') = 0);
 select t.check('conducteur ne peut pas supprimer', t.raises('delete from public.reserves'));
