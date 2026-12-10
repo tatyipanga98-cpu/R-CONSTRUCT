@@ -6,3 +6,6 @@
 
 # Node
 node_modules/
+
+# Local public Supabase configuration (never commit credentials)
+config.js
