@@ -89,21 +89,27 @@ select t.check('client : 0 rapport en table de base', t.n('select 1 from public.
 select t.check('client : 0 pointage', t.n('select 1 from public.time_entries') = 0);
 select t.check('client : 0 affectation', t.n('select 1 from public.site_members') = 0);
 select t.check('client : voit seulement son propre profil', t.n('select 1 from public.profiles') = 1);
-select t.check('portail : 1 photo publiée', t.n('select 1 from public.portal_photos') = 1);
-select t.check('portail : 1 réserve levée ET publiée', t.n('select 1 from public.portal_reserves') = 1);
-select t.check('portail : 1 rapport publié', t.n('select 1 from public.portal_reports') = 1);
-select t.check('portail : colonnes réserve sans assigné ni auteur',
-  t.n('select 1 from information_schema.columns where table_name = ''portal_reserves'' and column_name in (''assignee_id'',''created_by'',''statut'')') = 0);
-select t.check('portail : rapport sans incidents ni effectif',
-  t.n('select 1 from information_schema.columns where table_name = ''portal_reports'' and column_name in (''incidents'',''effectif'',''author_id'')') = 0);
+select t.check('RPC portail public SECURITY INVOKER', t.n('select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = ''public'' and p.proname in (''portal_photos'',''portal_reserves'',''portal_reports'') and p.prosecdef') = 0);
+select t.check('aucune vue portal SECURITY DEFINER exposée', t.n('select 1 from pg_views where schemaname = ''public'' and viewname like ''portal_%''') = 0);
+select t.check('portail : 1 photo publiée', t.n('select 1 from public.portal_photos()') = 1);
+select t.check('portail : 1 réserve levée ET publiée', t.n('select 1 from public.portal_reserves()') = 1);
+select t.check('portail : 1 rapport publié', t.n('select 1 from public.portal_reports()') = 1);
+select t.check('portail : fonction réserve sans assigné ni auteur',
+  position('assignee_id' in pg_get_function_result('public.portal_reserves()'::regprocedure)) = 0
+  and position('created_by' in pg_get_function_result('public.portal_reserves()'::regprocedure)) = 0
+  and position('statut' in pg_get_function_result('public.portal_reserves()'::regprocedure)) = 0);
+select t.check('portail : fonction rapport sans incidents ni effectif',
+  position('incidents' in pg_get_function_result('public.portal_reports()'::regprocedure)) = 0
+  and position('effectif' in pg_get_function_result('public.portal_reports()'::regprocedure)) = 0
+  and position('author_id' in pg_get_function_result('public.portal_reports()'::regprocedure)) = 0);
 select t.check('client ne peut pas insérer de photo',
   t.raises('insert into public.photos (site_id, zone_id, storage_path) values (''10000000-0000-0000-0000-000000000001'', null, ''x/y.jpg'')'));
 select t.check('client ne peut pas se promouvoir',
   t.raises('update public.profiles set role = ''admin'' where id = ''00000000-0000-0000-0000-0000000000e1'''));
 select t.reset();
 select t.as_user('00000000-0000-0000-0000-0000000000e2');
-select t.check('client 2 ne voit que la photo publiée du chantier 2', t.n('select 1 from public.portal_photos') = 1
-  and t.n('select 1 from public.portal_photos where site_id = ''10000000-0000-0000-0000-000000000001''') = 0);
+select t.check('client 2 ne voit que la photo publiée du chantier 2', t.n('select 1 from public.portal_photos()') = 1
+  and t.n('select 1 from public.portal_photos() where site_id = ''10000000-0000-0000-0000-000000000001''') = 0);
 select t.reset();
 
 -- ---------- Compagnon ----------

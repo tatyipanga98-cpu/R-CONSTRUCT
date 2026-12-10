@@ -6,3 +6,6 @@
 
 # Node
 node_modules/
+
+# Optional local override; never place secret/service_role keys in browser config
+config.local.js

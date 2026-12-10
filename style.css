@@ -358,3 +358,20 @@ input, select, textarea { font: inherit; }
   .sheet-backdrop { align-items: center; }
   .sheet { border-radius: 24px; }
 }
+
+
+/* ---------- Authentification Supabase ---------- */
+.login-form { display: grid; gap: 14px; margin-top: 18px; }
+.login-form .field { display: grid; gap: 7px; }
+.login-form .field label { color: rgba(255,255,255,.88); font-size: 13px; font-weight: 700; }
+.login-form .field input {
+  width: 100%; min-height: 50px; padding: 13px 14px; border-radius: 13px;
+  border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.96);
+  color: var(--text); font-size: 16px;
+}
+.login-form .field input:focus { outline: 3px solid rgba(246,173,85,.38); border-color: var(--orange-soft); }
+.login-form .btn-primary { min-height: 50px; }
+.login-form .btn-primary:disabled { opacity: .62; cursor: wait; }
+.login-status { min-height: 20px; color: rgba(255,255,255,.78); font-size: 13px; line-height: 1.45; }
+.login-status.error { color: #FED7D7; }
+.login-status.success { color: #C6F6D5; }
