@@ -12,13 +12,13 @@ Le chargement client utilise exclusivement les RPC `portal_photos()`, `portal_re
 
 ## Configuration du navigateur
 
-1. Copier `config.example.js` vers `config.js` à la racine.
-2. Renseigner l'URL du projet Supabase et sa clé publique `anon` ou `publishable`.
-3. Ne jamais mettre la clé `service_role` ou une clé secrète dans le navigateur.
+1. Le fichier `config.js` est déjà renseigné avec l'URL du projet R-CONSTRUCT et sa clé publique `publishable`.
+2. Pour un autre environnement, reprenez `config.example.js` et remplacez l'URL et la clé publique.
+3. Ne jamais mettre la clé `service_role` ou une clé `sb_secret_` dans le navigateur.
 4. Servir le site en HTTPS (ou localhost pour les essais).
-5. Vérifier que le navigateur peut charger le module Supabase depuis `esm.sh`. La bibliothèque est importée comme module ESM dans `src/data/supabase-runtime.js`.
+5. Vérifier que le navigateur peut charger le module Supabase 2.120.0 depuis `esm.sh`.
 
-`config.js` est ignoré par Git. Il doit être ajouté séparément à chaque environnement de déploiement ; il ne doit pas être commité.
+La clé `publishable` est destinée à être exposée dans le navigateur ; les contrôles de sécurité reposent sur Auth, RLS et Storage. Le fichier `config.js` peut donc être versionné. Aucune clé secrète n'y figure.
 
 ## Préparation du projet Supabase
 
