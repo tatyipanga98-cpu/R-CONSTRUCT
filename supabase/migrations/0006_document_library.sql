@@ -53,11 +53,6 @@ create policy documents_insert on public.documents
     (select app.my_role()) in ('admin','conducteur')
     and app.is_member(site_id)
     and created_by = (select auth.uid())
-    and version_number = coalesce((
-      select max(d.version_number) + 1
-      from public.documents d
-      where d.document_id = documents.document_id
-    ), 1)
   );
 
 create policy documents_update on public.documents
