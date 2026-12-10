@@ -116,7 +116,7 @@ export function createSupabaseRuntime(config, createClient) {
         reportRows = [];
       }
       timeRows = [];
-      documentRows = documentRows = unwrap(await client.from('documents').select('id,document_id,site_id,zone_id,title,category,description,file_name,storage_path,mime_type,size_bytes,version_number,visible_client,created_by,created_at,archived').eq('archived', false).order('created_at', { ascending: false }), 'Chargement des documents');
+      documentRows = unwrap(await client.from('documents').select('id,document_id,site_id,zone_id,title,category,description,file_name,storage_path,mime_type,size_bytes,version_number,visible_client,created_by,created_at,archived').eq('archived', false).order('created_at', { ascending: false }), 'Chargement des documents');
     } else {
       [photoRows, reserveRows, reportRows, timeRows] = await Promise.all([
         client.from('photos').select('id,site_id,zone_id,author_id,storage_path,commentaire,visible_client,taken_at,created_at,archived').eq('archived', false).order('taken_at', { ascending: false }),
