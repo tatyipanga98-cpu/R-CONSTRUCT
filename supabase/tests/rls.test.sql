@@ -142,12 +142,16 @@ select t.check('compagnon ne peut pas publier un rapport',
   t.raises('insert into public.daily_reports (site_id, travaux_realises, visible_client) values (''10000000-0000-0000-0000-000000000001'', ''x'', true)'));
 select t.check('compagnon peut déposer un rapport',
   not t.raises('insert into public.daily_reports (site_id, travaux_realises) values (''10000000-0000-0000-0000-000000000001'', ''Maçonnerie'')'));
+select t.check('pointage terrain : identité, arrivée et statut imposés par le serveur',
+  not t.raises('insert into public.time_entries (site_id, user_id, check_in_at, check_out_at, statut, archived) values (''10000000-0000-0000-0000-000000000001'', ''00000000-0000-0000-0000-0000000000c1'', ''2000-01-01 08:00:00+00'', ''2099-01-01 18:00:00+00'', ''cloture'', true)')
+  and t.n('select 1 from public.time_entries where user_id = ''00000000-0000-0000-0000-0000000000b1'' and check_in_at > now() - interval ''1 minute'' and check_out_at is null and statut = ''en_cours'' and not archived and server_closed_at is null') = 1);
 select t.check('un seul pointage ouvert par personne',
-  not t.raises('insert into public.time_entries (site_id) values (''10000000-0000-0000-0000-000000000001'')')
-  and t.raises('insert into public.time_entries (site_id) values (''10000000-0000-0000-0000-000000000001'')'));
-select t.check('clôture du pointage horodatée par le serveur',
-  not t.raises('update public.time_entries set statut = ''cloture'' where statut = ''en_cours'' and user_id = ''00000000-0000-0000-0000-0000000000b1''')
-  and t.n('select 1 from public.time_entries where server_closed_at is not null and check_out_at is not null and user_id = ''00000000-0000-0000-0000-0000000000b1''') = 1);
+  t.raises('insert into public.time_entries (site_id) values (''10000000-0000-0000-0000-000000000001'')'));
+select t.check('clôture du pointage horodatée par le serveur, même si le client transmet une fausse heure',
+  not t.raises('update public.time_entries set statut = ''cloture'', check_out_at = ''2099-01-01 18:00:00+00'' where statut = ''en_cours'' and user_id = ''00000000-0000-0000-0000-0000000000b1''')
+  and t.n('select 1 from public.time_entries where server_closed_at is not null and check_out_at = server_closed_at and check_out_at > now() and check_out_at <= now() + interval ''1 minute'' and user_id = ''00000000-0000-0000-0000-0000000000b1''') = 1);
+select t.check('compagnon ne peut plus modifier un pointage clôturé',
+  t.raises('update public.time_entries set check_out_at = ''2000-01-01 18:00:00+00'' where user_id = ''00000000-0000-0000-0000-0000000000b1'' and statut = ''cloture'''));
 select t.check('compagnon ne peut pas antidater son entrée',
   t.raises('update public.time_entries set check_in_at = check_in_at - interval ''2 hours'' where user_id = ''00000000-0000-0000-0000-0000000000b1'''));
 select t.check('idempotence : même client_uuid refusé deux fois',
