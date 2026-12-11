@@ -130,3 +130,24 @@ export function renderDocHtml(doc, { logoUrl = 'logo.jpg', draft = false } = {})
     ${signature}
     </body></html>`;
 }
+
+// Lit une liste collée (WhatsApp, Excel, e-mail) : « Désignation | unité | qté | pu »,
+// ou « Désignation : 140 pcs à 1 $ ». Les lignes non reconnues sont renvoyées à part.
+const NUM = '\\d+(?:[.,]\\d+)?';
+const RE_LIBRE = new RegExp(`^(.+?)\\s*[:–-]?\\s*(${NUM})\\s*([A-Za-zÀ-ÿ²³.\\/]+)?\\s*(?:à|a|x|@|\\*|:)?\\s*(${NUM})$`, 'i');
+export function parseListe(txt) {
+  const lignes = [], erreurs = [];
+  String(txt ?? '').split('\n').map(l => l.trim()).filter(Boolean).forEach(brut => {
+    const l = brut.replace(/\$|\bFC\b|\bUSD\b/gi, '').replace(/\s+/g, ' ').trim();
+    if (/[|;\t]/.test(l)) {
+      const p = l.split(/\s*[|;\t]\s*/);
+      if (p.length >= 4 && p[0]) lignes.push({ designation: p[0], unite: p[1], qte: p[2], pu: p[3] });
+      else erreurs.push(brut);
+      return;
+    }
+    const m = l.match(RE_LIBRE);
+    if (m) lignes.push({ designation: m[1].trim(), unite: m[3] ?? '', qte: m[2], pu: m[4] });
+    else erreurs.push(brut);
+  });
+  return { lignes, erreurs };
+}
