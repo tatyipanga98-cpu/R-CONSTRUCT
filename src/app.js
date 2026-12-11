@@ -929,6 +929,7 @@ function bind() {
   $('#btn-new-courrier').addEventListener('click', () => openDocSheet('courrier'));
   $('#form-document').addEventListener('submit', onDocSubmit);
   $('#btn-parse-liste').addEventListener('click', onParseListe);
+  $('#btn-extract-ia').addEventListener('click', onExtractIA);
   $('#form-edit-site').addEventListener('submit', onEditSiteSubmit);
   const lbA = document.createElement('button');
   lbA.id = 'lb-archive'; lbA.type = 'button'; lbA.className = 'btn-ghost btn-block'; lbA.textContent = 'Archiver cette photo'; lbA.hidden = true;
@@ -1069,6 +1070,25 @@ function onParseListe() {
   $('#doc-lignes').value = lignes.map(l => [l.designation, l.unite, l.qte, l.pu].join(' | ')).join('\n');
   showError('doc-error', erreurs.length ? `Lignes non reconnues (à saisir à la main) : ${erreurs.join(' ; ')}` : '');
   toast(`${lignes.length} ligne(s) remplie(s). Vérifiez avant d'enregistrer.`);
+}
+
+// Analyse IA du texte collé : remplit les lignes, à vérifier avant enregistrement.
+async function onExtractIA() {
+  const texte = $('#doc-liste').value.trim();
+  if (!texte) return showError('doc-error', 'Collez d’abord la liste à analyser.');
+  if (!navigator.onLine) return showError('doc-error', 'Pas de connexion internet.');
+  const btn = $('#btn-extract-ia'); btn.disabled = true; btn.textContent = 'Analyse en cours…';
+  try {
+    const r = await api.extractDevis(texte);
+    if (!r.lignes.length) return showError('doc-error', 'Aucun article reconnu. Vérifiez le texte ou saisissez les lignes à la main.');
+    $('#doc-lignes').value = r.lignes.map(l => [l.designation, l.unite, l.qte, l.pu].join(' | ')).join('\n');
+    if (r.mo.length) $('#doc-mo').value = r.mo.map(l => [l.designation, l.qte, l.pu].join(' | ')).join('\n');
+    const non = r.non_reconnu.length ? `À vérifier, non reconnu : ${r.non_reconnu.join(' ; ')}` : '';
+    showError('doc-error', non);
+    toast(`${r.lignes.length} ligne(s) extraite(s). Vérifiez avant d'enregistrer.`);
+  } catch (err) {
+    showError('doc-error', humanError(err));
+  } finally { btn.disabled = false; btn.textContent = 'Analyser avec l’IA'; }
 }
 
 async function onDocSubmit(e) {
