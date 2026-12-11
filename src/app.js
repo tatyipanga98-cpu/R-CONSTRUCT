@@ -3,7 +3,7 @@
 // est dans la base (RLS). Rien ici ne remplace ces règles.
 import { CONFIG } from '../config.js';
 import { createApi } from './api.js';
-import { renderDocHtml, calcDevis } from './documents.js';
+import { renderDocHtml, calcDevis, parseListe } from './documents.js';
 import { createQueue } from './sync/queue.js';
 import { createIdbStore } from './sync/stores.js';
 import { createSyncEngine } from './sync/engine.js';
@@ -928,6 +928,7 @@ function bind() {
   $('#btn-new-devis').addEventListener('click', () => openDocSheet('devis'));
   $('#btn-new-courrier').addEventListener('click', () => openDocSheet('courrier'));
   $('#form-document').addEventListener('submit', onDocSubmit);
+  $('#btn-parse-liste').addEventListener('click', onParseListe);
   $('#form-edit-site').addEventListener('submit', onEditSiteSubmit);
   const lbA = document.createElement('button');
   lbA.id = 'lb-archive'; lbA.type = 'button'; lbA.className = 'btn-ghost btn-block'; lbA.textContent = 'Archiver cette photo'; lbA.hidden = true;
@@ -1053,11 +1054,21 @@ function openDocSheet(type) {
   const devis = type === 'devis';
   $('#doc-sheet-title').textContent = devis ? 'Nouveau devis' : 'Nouveau courrier';
   $('#doc-devis-only').hidden = !devis;
+  $('#doc-liste-field').hidden = !devis;
   $('#doc-devis-mo').hidden = !devis;
   $('#doc-devis-pct').hidden = !devis;
   $('#doc-courrier-only').hidden = devis;
   showError('doc-error', '');
   openSheet('sheet-document');
+}
+
+// Transforme la liste collée en lignes du formulaire : l'utilisateur vérifie avant d'enregistrer.
+function onParseListe() {
+  const { lignes, erreurs } = parseListe($('#doc-liste').value);
+  if (!lignes.length) return showError('doc-error', 'Aucune ligne reconnue. Format attendu : « Désignation : 140 pcs à 1 $ ».');
+  $('#doc-lignes').value = lignes.map(l => [l.designation, l.unite, l.qte, l.pu].join(' | ')).join('\n');
+  showError('doc-error', erreurs.length ? `Lignes non reconnues (à saisir à la main) : ${erreurs.join(' ; ')}` : '');
+  toast(`${lignes.length} ligne(s) remplie(s). Vérifiez avant d'enregistrer.`);
 }
 
 async function onDocSubmit(e) {
