@@ -1056,15 +1056,19 @@ function openDocSheet(type) {
   $('#doc-devis-mo').hidden = !devis;
   $('#doc-devis-pct').hidden = !devis;
   $('#doc-courrier-only').hidden = devis;
-  $('#doc-lignes').required = devis;
-  $('#doc-corps').required = !devis;
   showError('doc-error', '');
   openSheet('sheet-document');
 }
 
 async function onDocSubmit(e) {
   e.preventDefault();
+  // Fenêtre ouverte pendant le clic : sinon le navigateur la bloque après l'enregistrement.
+  const w = window.open('', '_blank');
   const type = docType;
+  if (!$('#doc-destinataire').value.trim()) { if (w) w.close(); return showError('doc-error', 'Indiquez le destinataire.'); }
+  if (!$('#doc-objet').value.trim()) { if (w) w.close(); return showError('doc-error', 'Indiquez l’objet.'); }
+  if (!$('#doc-date').value) { if (w) w.close(); return showError('doc-error', 'Indiquez la date.'); }
+  if (w) w.document.write('<p style="font-family:sans-serif;padding:24px">Enregistrement en cours…</p>');
   const devise = $('#doc-devise').value;
   const signataire = $('#doc-signataire').value.trim() || 'Ir. Rodrigue MVULA INOKA';
   let contenu;
@@ -1079,7 +1083,7 @@ async function onDocSubmit(e) {
       if (!corps) throw new Error('Le texte du courrier est vide.');
       contenu = { corps, signataire };
     }
-  } catch (err) { return showError('doc-error', err.message); }
+  } catch (err) { if (w) w.close(); return showError('doc-error', err.message); }
 
   const base = {
     type, date_doc: $('#doc-date').value,
@@ -1089,22 +1093,24 @@ async function onDocSubmit(e) {
   };
   const btn = e.submitter ?? e.target.querySelector('button[type=submit]');
   btn.disabled = true; showError('doc-error', '');
+  if (!navigator.onLine) { btn.disabled = false; if (w) w.close(); return showError('doc-error', 'Pas de connexion internet : le document ne peut pas être enregistré.'); }
   try {
     // Le numéro est attribué par le serveur (compteur partagé, sans trou ni doublon).
     const numero = await api.nextDocumentNumber(type);
     const row = await api.saveDocument({ ...base, numero });
     closeSheet('sheet-document');
     toast(`Document ${numero} enregistré`);
-    printDocument({ ...base, numero, id: row?.id, signataire });
+    printDocument({ ...base, numero, id: row?.id, signataire }, w);
     loadDocuments();
   } catch (err) {
+    if (w) w.close();
     showError('doc-error', /failed to fetch|network|load failed/i.test(String(err?.message)) ? 'Pas de connexion internet : le document n’a pas été enregistré.' : humanError(err));
   } finally { btn.disabled = false; }
 }
 
-function printDocument(doc) {
-  const w = window.open('', '_blank');
-  if (!w) return toast('Autorisez les fenêtres pop-up pour imprimer.');
+function printDocument(doc, opened) {
+  const w = opened || window.open('', '_blank');
+  if (!w) return toast('Fenêtre bloquée : autorisez les pop-up, puis imprimez depuis la liste.');
   const logo = new URL('logo.jpg', location.href).toString();
   w.document.open();
   w.document.write(renderDocHtml({ ...doc, signataire: doc.contenu?.signataire ?? doc.signataire }, { logoUrl: logo }));

@@ -287,11 +287,11 @@
       <h3 id="doc-sheet-title">Nouveau devis</h3>
       <form id="form-document" class="form">
         <div class="field"><label for="doc-destinataire">Destinataire (nom et adresse)</label>
-          <textarea id="doc-destinataire" rows="2" required></textarea></div>
+          <textarea id="doc-destinataire" rows="2"></textarea></div>
         <div class="field"><label for="doc-objet">Objet</label>
-          <input id="doc-objet" required placeholder="Ex. : Dépôt Righini"></div>
+          <input id="doc-objet" placeholder="Ex. : Dépôt Righini"></div>
         <div class="field"><label for="doc-date">Date</label>
-          <input id="doc-date" type="date" required></div>
+          <input id="doc-date" type="date"></div>
         <div class="field"><label for="doc-devise">Devise</label>
           <select id="doc-devise"><option value="USD">Dollars US ($)</option><option value="CDF">Francs congolais (FC)</option></select></div>
         <div class="field" id="doc-devis-only"><label for="doc-lignes">Matériaux : une ligne par article « Désignation | Unité | Quantité | Prix unitaire »</label>
@@ -304,7 +304,7 @@
           <textarea id="doc-corps" rows="10"></textarea></div>
         <div class="field"><label for="doc-signataire">Signataire</label>
           <input id="doc-signataire" value="Ir. Rodrigue MVULA INOKA"></div>
-        <p class="error" id="doc-error" hidden></p>
+        <p class="error" id="doc-error" role="alert" style="color:#b00020;font-weight:bold" hidden></p>
         <div class="form-actions">
           <button type="button" class="btn-ghost" data-close="sheet-document">Annuler</button>
           <button type="submit" class="btn-primary">Enregistrer et imprimer</button>
