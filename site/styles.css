@@ -140,3 +140,12 @@ h1 em,h2 em{font-weight:600}
 @media(max-width:767px){.site-header{height:72px}.nav-desktop{display:none}.nav-mobile{display:block}.nav-mobile nav{top:72px}.hero{min-height:690px;min-height:min(760px,calc(100svh - 72px))}.hero-shade{background:linear-gradient(90deg,rgba(10,35,57,.91),rgba(13,46,74,.58)),linear-gradient(0deg,rgba(9,29,46,.7),transparent 60%)}.hero-content{padding-block:100px 120px}.hero h1{font-size:clamp(48px,12vw,68px)}.hero-index{bottom:24px}.intro-grid{grid-template-columns:1fr;gap:28px}.intro-number{margin:10px 0}.intro-copy h2{font-size:44px}.section-heading{grid-template-columns:1fr;gap:22px;margin-bottom:38px}.section-heading h2{font-size:44px}.service-card{min-height:280px}.method-list{gap:34px 18px}.method-list li>span{margin-bottom:24px}.project-grid{grid-template-columns:1fr;gap:42px}.contact-grid{grid-template-columns:1fr;gap:40px}.contact h2{font-size:48px}.footer-grid{grid-template-columns:1fr 1fr;gap:34px 22px}.footer-brand-block{grid-column:1/-1}.footer-bottom{flex-direction:column;gap:8px}}
 @media(max-width:420px){.hero-actions{align-items:stretch;flex-direction:column}.hero-actions .button{width:100%}.service-grid{grid-template-columns:1fr}.service-card,.service-card+.service-card,.service-card:nth-child(n){padding:24px 0;border-right:0;border-bottom:1px solid var(--line);min-height:0}.service-card:last-child{border-bottom:0}.method-list{grid-template-columns:1fr}.method-list li>span{margin-bottom:18px}.footer-grid{grid-template-columns:1fr}.footer-brand-block{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Legal pages */
+.legal-page{max-width:900px}
+.legal-page h1{color:var(--blue);font-size:clamp(46px,7vw,76px);margin:18px 0 24px}
+.legal-page h2{font-size:clamp(28px,3vw,38px);margin:48px 0 16px}
+.legal-page p{max-width:760px;color:var(--muted)}
+.legal-page a{color:var(--blue);text-decoration-color:var(--gold)}
+.legal-page .eyebrow{color:var(--gold-dark)}
+.legal-page .intro-lead{color:var(--blue);font-size:20px}
