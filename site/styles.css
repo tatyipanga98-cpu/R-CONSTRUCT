@@ -29,3 +29,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .why{background:#eae6dd}.why-grid{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:start;margin-top:25px}.why-grid h2{font-size:clamp(2.5rem,5vw,4.5rem)}.why-grid h2 em{color:#8B6F2E}.why-points{display:grid;grid-template-columns:1fr 1fr;gap:18px}.why-points p{padding:18px;background:#f8f6f1;margin:0;color:#626b73;font-size:.84rem}.why-points strong{display:block;color:#13426A;margin-bottom:8px;font-size:.95rem}
 .button{min-height:48px}
 @media(max-width:680px){.why-grid,.why-points{grid-template-columns:1fr}.why-grid{gap:25px}.whatsapp-float{right:16px;bottom:16px}.legal-links{gap:12px}.hero-actions{align-items:stretch;flex-direction:column;max-width:360px}.hero-actions .button{width:100%}}
+
+
+/* Pages d'information et retours du formulaire */
+.legal-page{max-width:860px;color:#4e5964}
+.legal-page h1{font-size:clamp(2.8rem,6vw,4.6rem);color:var(--ink);margin:20px 0 36px}
+.legal-page h2{font-size:clamp(1.6rem,3vw,2.2rem);color:var(--ink);margin:38px 0 14px}
+.legal-page p{font-size:.96rem;line-height:1.8;margin-bottom:18px}
+.legal-page a{color:#13426A}
+.legal-page strong{color:var(--ink)}
+.form-status a{display:inline-block;margin-top:8px;color:#13426A;text-decoration:underline;font-weight:700}
+@media(max-width:680px){.legal-page h1{font-size:2.8rem}.legal-page p{font-size:.9rem}}
