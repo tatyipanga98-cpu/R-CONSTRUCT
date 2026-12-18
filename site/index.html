@@ -3,113 +3,185 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>R-CONSTRUCT · L'Art de Bâtir</title>
-  <meta name="description" content="R-CONSTRUCT, entreprise de construction et de génie civil à Kinshasa, République démocratique du Congo.">
+  <title>R-CONSTRUCT · L'Art de Bâtir · Kinshasa</title>
+  <meta name="description" content="R-CONSTRUCT, entreprise de construction et de génie civil à Kinshasa depuis 2016. Étude, chantier suivi, réception.">
+  <meta name="theme-color" content="#13426A">
   <link rel="icon" href="logo.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+
   <header class="site-header">
     <a class="brand" href="#top" aria-label="R-CONSTRUCT, accueil">
-      <img src="logo.jpg" alt="" width="48" height="48">
+      <img src="logo.jpg" alt="" width="44" height="44">
       <span class="brand-name"><span class="r">R</span>-CONSTRUCT</span>
     </a>
-    <nav aria-label="Navigation principale">
-      <a href="#apropos">Entreprise</a>
+    <nav class="nav-desktop" aria-label="Navigation principale">
+      <a href="#entreprise">Entreprise</a>
       <a href="#savoir-faire">Savoir-faire</a>
+      <a href="#methode">Méthode</a>
       <a href="#realisations">Réalisations</a>
-      <a href="#contact" class="nav-cta">Contact</a>
+      <a href="#contact" class="nav-cta">Demander un devis</a>
     </nav>
+    <details class="nav-mobile">
+      <summary aria-label="Ouvrir le menu">Menu</summary>
+      <nav aria-label="Navigation mobile">
+        <a href="#entreprise">Entreprise</a>
+        <a href="#savoir-faire">Savoir-faire</a>
+        <a href="#methode">Méthode</a>
+        <a href="#realisations">Réalisations</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </details>
   </header>
 
-  <main id="top">
-    <section class="hero">
-      <div class="hero-text">
-        <p class="eyebrow">Kinshasa · Depuis 2016</p>
-        <h1>L'art de bâtir,<br>avec rigueur.</h1>
-        <p class="lead">Construction et génie civil pour les particuliers, les entreprises et les institutions. Un chantier suivi de bout en bout, des délais annoncés et tenus.</p>
+  <main id="contenu">
+    <section class="hero" id="top">
+      <div class="hero-inner">
+        <p class="kicker">Construction · Génie civil · Kinshasa</p>
+        <h1>L'art de bâtir,<br><em>avec rigueur.</em></h1>
+        <p class="lead">Nous construisons des bâtiments durables pour les particuliers, les entreprises et les institutions. De l'étude au dernier coup de truelle, chaque chantier est suivi, documenté et tenu à ses délais.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#contact">Demander un devis</a>
-          <a class="btn btn-ghost" href="#realisations">Voir nos réalisations</a>
+          <a class="btn btn-gold" href="#contact">Demander un devis</a>
+          <a class="btn btn-line" href="#realisations">Nos réalisations</a>
         </div>
       </div>
-      <div class="hero-mark" aria-hidden="true">
-        <img src="logo.jpg" alt="">
-      </div>
+      <svg class="skyline" viewBox="0 0 600 420" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M40 420V210h110V420"/>
+          <path d="M150 420V110h120v310"/>
+          <path d="M270 420V60h70v360"/>
+          <path d="M340 420V170h110v250"/>
+          <path d="M450 420V270h110V420"/>
+          <path d="M120 150h30M120 180h30M120 210h30M300 100h30M300 130h30M300 160h30M300 190h30M300 220h30M300 250h30M300 280h30M300 310h30M300 340h30M300 370h30" opacity=".5"/>
+        </g>
+        <g fill="currentColor" opacity=".08">
+          <rect x="0" y="380" width="600" height="40"/>
+        </g>
+        <path d="M0 420H600" stroke="currentColor" stroke-width="1.2"/>
+        <circle cx="492" cy="222" r="26" fill="none" stroke="#B8963E" stroke-width="1.4"/>
+        <path d="M480 236v-22l12-10 12 10v22z" fill="none" stroke="#B8963E" stroke-width="1.2"/>
+      </svg>
     </section>
 
-    <section id="apropos" class="section">
-      <div class="section-head">
-        <p class="eyebrow">L'entreprise</p>
-        <h2>Une équipe qui assume ce qu'elle construit</h2>
-      </div>
-      <div class="two-col">
-        <p>R-CONSTRUCT est une entreprise de construction et de génie civil basée à Kinshasa. Depuis sa création en 2016, elle accompagne ses clients de l'étude au chantier, avec la même exigence sur la qualité des matériaux, la sécurité et le respect des engagements.</p>
-        <p>Chaque chantier fait l'objet d'un suivi régulier : rapports, photos, réserves signalées et levées. Le client sait à tout moment où en est son projet.</p>
-      </div>
-    </section>
-
-    <section id="savoir-faire" class="section section-alt">
-      <div class="section-head">
-        <p class="eyebrow">Savoir-faire</p>
-        <h2>Nos domaines d'intervention</h2>
-      </div>
-      <ul class="services">
-        <li><h3>Construction</h3><p>Bâtiments résidentiels, commerciaux et institutionnels, de la fondation à la finition.</p></li>
-        <li><h3>Génie civil</h3><p>Ouvrages de structure, maçonnerie, béton armé et travaux de terrassement.</p></li>
-        <li><h3>Rénovation</h3><p>Réhabilitation, crépissage, carrelage et mise aux normes de bâtiments existants.</p></li>
-        <li><h3>Suivi de chantier</h3><p>Contrôle régulier, comptes rendus et réception des travaux avec le maître d'ouvrage.</p></li>
-      </ul>
-    </section>
-
-    <section id="realisations" class="section">
-      <div class="section-head">
-        <p class="eyebrow">Réalisations</p>
-        <h2>Quelques chantiers réalisés</h2>
-      </div>
-      <div class="projects">
-        <article class="project">
-          <p class="project-type">Bâtiment scolaire</p>
-          <h3>École NZAMU Maluku</h3>
-          <p>Construction d'un établissement scolaire à Maluku.</p>
-        </article>
-        <article class="project">
-          <p class="project-type">Génie civil</p>
-          <h3>Transco Masina</h3>
-          <p>Travaux à Masina, Kinshasa.</p>
-        </article>
-      </div>
-    </section>
-
-    <section id="contact" class="section section-contact">
-      <div class="two-col">
+    <section id="entreprise" class="section intro">
+      <div class="wrap two">
         <div>
-          <p class="eyebrow">Contact</p>
-          <h2>Parlons de votre projet</h2>
-          <p>Décrivez votre besoin, nous revenons vers vous avec une proposition. Les demandes sont traitées par notre bureau de Kinshasa.</p>
+          <p class="kicker">L'entreprise</p>
+          <h2>Une entreprise qui assume ce qu'elle construit.</h2>
+        </div>
+        <div class="prose">
+          <p>R-CONSTRUCT est une entreprise de construction et de génie civil basée à Kinshasa, en République démocratique du Congo. Depuis sa création en 2016, elle accompagne ses clients avec une même exigence : des matériaux choisis, une main-d'œuvre encadrée, la sécurité sur le chantier et le respect des engagements pris.</p>
+          <p>Nous croyons qu'un bâtiment se juge à sa solidité comme à sa lisibilité. Chaque projet est donc suivi par écrit : comptes rendus, photos, réserves signalées puis levées, pour que le maître d'ouvrage sache à tout moment où en est son chantier.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="savoir-faire" class="section band">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="kicker">Savoir-faire</p>
+          <h2>Quatre métiers, une même exigence.</h2>
+        </header>
+        <ol class="services">
+          <li>
+            <span class="num">01</span>
+            <h3>Construction</h3>
+            <p>Bâtiments résidentiels, commerciaux et institutionnels, de la fondation à la finition.</p>
+          </li>
+          <li>
+            <span class="num">02</span>
+            <h3>Génie civil</h3>
+            <p>Ouvrages de structure, béton armé, maçonnerie et travaux de terrassement.</p>
+          </li>
+          <li>
+            <span class="num">03</span>
+            <h3>Rénovation</h3>
+            <p>Réhabilitation de bâtiments existants, crépissage, carrelage et mise aux normes.</p>
+          </li>
+          <li>
+            <span class="num">04</span>
+            <h3>Suivi de chantier</h3>
+            <p>Contrôle régulier, comptes rendus et réception des travaux avec le maître d'ouvrage.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="methode" class="section">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="kicker">Méthode</p>
+          <h2>De la première rencontre à la réception.</h2>
+        </header>
+        <ol class="steps">
+          <li><h3>Étude et devis</h3><p>Visite du site, analyse de votre besoin, devis détaillé ligne par ligne, sans surprise.</p></li>
+          <li><h3>Planification</h3><p>Calendrier des travaux, approvisionnements et répartition des équipes, validés avec vous.</p></li>
+          <li><h3>Chantier suivi</h3><p>Rapports réguliers, photos datées et suivi des réserves jusqu'à leur levée.</p></li>
+          <li><h3>Réception</h3><p>Contrôle final avec vous, remise des documents et accompagnement après livraison.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="realisations" class="section band">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="kicker">Réalisations</p>
+          <h2>Quelques chantiers réalisés.</h2>
+        </header>
+        <div class="projects">
+          <article class="project">
+            <div class="plate" aria-hidden="true">
+              <svg viewBox="0 0 320 180"><path d="M30 150V70h60v80M90 150V30h50v120M140 150V90h40v60" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M0 150h320" stroke="currentColor" stroke-width="1.4"/></svg>
+            </div>
+            <p class="project-type">Bâtiment scolaire</p>
+            <h3>École NZAMU Maluku</h3>
+            <p>Construction d'un établissement scolaire à Maluku.</p>
+          </article>
+          <article class="project">
+            <div class="plate" aria-hidden="true">
+              <svg viewBox="0 0 320 180"><path d="M40 150V40h70v110M110 150V90h90v60M200 150V60h80v90" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M0 150h320" stroke="currentColor" stroke-width="1.4"/></svg>
+            </div>
+            <p class="project-type">Génie civil</p>
+            <h3>Transco Masina</h3>
+            <p>Travaux de génie civil à Masina, Kinshasa.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section contact">
+      <div class="wrap two">
+        <div>
+          <p class="kicker">Contact</p>
+          <h2>Parlons de votre projet.</h2>
+          <p class="prose-light">Décrivez votre besoin. Nous revenons vers vous avec une proposition claire, après une étude du terrain si nécessaire.</p>
           <ul class="contact-list">
             <li><span>Adresse</span>35/Abis, Q. Malandi I, C. Matete, Kinshasa</li>
             <li><span>Téléphone</span><a href="tel:+243825976986">(+243) 82 59 76 986</a> · <a href="tel:+243982074387">98 20 74 387</a></li>
             <li><span>E-mail</span><a href="mailto:info.rconstruct1@gmail.com">info.rconstruct1@gmail.com</a></li>
           </ul>
         </div>
-        <form class="contact-form" id="contact-form">
+        <form class="form" id="contact-form">
           <label>Nom<input name="nom" autocomplete="name" required></label>
           <label>Téléphone ou e-mail<input name="contact" autocomplete="tel" required></label>
           <label>Votre projet<textarea name="projet" rows="5" required></textarea></label>
-          <button class="btn btn-primary" type="submit">Envoyer la demande</button>
-          <p class="form-note">Votre message s'ouvre dans votre application de messagerie, rien n'est stocké sur ce site.</p>
+          <button class="btn btn-gold" type="submit">Envoyer la demande</button>
+          <p class="form-note">Le message s'ouvre dans votre messagerie. Aucune donnée n'est conservée sur ce site.</p>
         </form>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p><strong>R-CONSTRUCT</strong> · L'Art de Bâtir</p>
-    <p class="legal">CD.KIN/RCCM/16-A-33287 · ID. NAT : 01-93-N09606K · N° Impôt : A1610665L</p>
+    <div class="wrap footer-inner">
+      <p class="footer-brand"><span class="r">R</span>-CONSTRUCT <span class="tag">L'Art de Bâtir</span></p>
+      <p class="legal">CD.KIN/RCCM/16-A-33287 · ID. NAT : 01-93-N09606K · N° Impôt : A1610665L</p>
+    </div>
   </footer>
 
   <script src="contact.js"></script>
