@@ -1,8 +1,22 @@
-// Le formulaire ouvre le message dans la messagerie de l'utilisateur : aucun serveur ni donnée stockée.
-document.getElementById('contact-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const f = new FormData(e.target);
-  const corps = `Nom : ${f.get('nom')}\nContact : ${f.get('contact')}\n\nProjet :\n${f.get('projet')}`;
-  const url = `mailto:info.rconstruct1@gmail.com?subject=${encodeURIComponent('Demande de devis - site R-CONSTRUCT')}&body=${encodeURIComponent(corps)}`;
-  window.location.href = url;
-});
+// Le formulaire prépare un courriel dans la messagerie de l'utilisateur.
+// Le site ne collecte ni ne conserve les informations saisies.
+const form = document.getElementById('contact-form');
+if (form) {
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const body = [
+      `Nom : ${data.get('nom')}`,
+      `Contact : ${data.get('contact')}`,
+      '',
+      'Projet :',
+      data.get('projet')
+    ].join('\n');
+    const subject = encodeURIComponent('Demande de contact - R-CONSTRUCT BTP');
+    const url = `mailto:info.rconstruct1@gmail.com?subject=${subject}&body=${encodeURIComponent(body)}`;
+    window.location.href = url;
+  });
+}
+const year = document.getElementById('year');
+if (year) year.textContent = new Date().getFullYear();
