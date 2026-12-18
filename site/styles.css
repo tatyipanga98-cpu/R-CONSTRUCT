@@ -43,7 +43,7 @@ nav a:hover { color: var(--bleu); }
 .btn-ghost { border-color: var(--bleu); color: var(--bleu); background: transparent; }
 .btn-ghost:hover { background: var(--bleu); color: var(--blanc); }
 .hero-mark { display: flex; justify-content: center; }
-.hero-mark img { width: min(100%, 420px); height: auto; }
+.hero-mark img { width: min(100%, 420px); height: auto; border-radius: 50%; }
 
 .section { padding: clamp(56px, 8vw, 110px) clamp(16px, 5vw, 64px); max-width: 1240px; margin: 0 auto; }
 .section-alt { max-width: none; background: var(--blanc); }
