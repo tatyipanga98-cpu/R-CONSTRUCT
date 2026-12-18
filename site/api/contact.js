@@ -1,7 +1,7 @@
 // API Vercel : validation serveur, honeypot, limitation par instance et envoi Resend.
 const hits = new Map();
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({error:'Méthode non autorisée.'}); }
   const ip = String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
