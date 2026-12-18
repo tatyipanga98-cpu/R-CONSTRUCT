@@ -149,3 +149,10 @@ h1 em,h2 em{font-weight:600}
 .legal-page a{color:var(--blue);text-decoration-color:var(--gold)}
 .legal-page .eyebrow{color:var(--gold-dark)}
 .legal-page .intro-lead{color:var(--blue);font-size:20px}
+
+/* WhatsApp contact shortcut */
+.whatsapp-float{position:fixed;right:22px;bottom:22px;z-index:40;width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background:#176B4A;color:#fff;box-shadow:0 5px 20px rgba(11,38,62,.22);text-decoration:none;transition:transform .2s,background .2s}
+.whatsapp-float:hover{transform:translateY(-3px);background:#12583D}
+.whatsapp-float svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:767px){.whatsapp-float{right:16px;bottom:16px;width:54px;height:54px}}
+@media(prefers-reduced-motion:reduce){.whatsapp-float{transition:none}}

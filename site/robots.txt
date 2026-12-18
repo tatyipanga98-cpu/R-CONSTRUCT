@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://r-construct-site.vercel.app/sitemap.xml
