@@ -1,0 +1,10 @@
+{
+ "name":"R-CONSTRUCT — L’Art de Bâtir",
+ "short_name":"R-CONSTRUCT",
+ "lang":"fr",
+ "start_url":"/",
+ "display":"standalone",
+ "background_color":"#F5F2EB",
+ "theme_color":"#13426A",
+ "icons":[{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}
