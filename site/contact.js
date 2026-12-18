@@ -16,8 +16,21 @@ if(form){
       statusNode.className='form-status success';statusNode.textContent='Merci, votre demande a bien été envoyée. Nous vous rappelons sous 48 h ouvrées.';
       form.reset();
     }catch(error){
+      const message=[
+        'Bonjour R-CONSTRUCT, je souhaite transmettre une demande de devis.',
+        'Nom : '+payload.nom,
+        'Téléphone : '+payload.telephone,
+        'E-mail : '+(payload.email||'Non renseigné'),
+        'Projet : '+payload.typeProjet,
+        'Localisation : '+payload.localisation,
+        'Description : '+payload.description
+      ].join('\\n');
+      const link=document.createElement('a');
+      link.href='https://wa.me/243825976986?text='+encodeURIComponent(message);
+      link.target='_blank';link.rel='noopener noreferrer';link.textContent='Transmettre ma demande sur WhatsApp';
       statusNode.className='form-status error';
-      statusNode.innerHTML='Votre demande n’a pas pu être envoyée. Réessayez ou contactez-nous sur <a href="https://wa.me/243825976986" target="_blank" rel="noopener noreferrer">WhatsApp</a>.';
+      statusNode.textContent='La réception automatique par e-mail n’est pas encore activée. ';
+      statusNode.appendChild(link);
     }finally{submit.disabled=false;}
   });
 }
