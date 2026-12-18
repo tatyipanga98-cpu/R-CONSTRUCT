@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcDevis, money, renderDocHtml } from '../src/documents.js';
+import { calcDevis, money, renderDocHtml, parseListe } from '../src/documents.js';
 
 // Devis « Dépôt Righini » (modèle R-CONSTRUCT) : doit redonner exactement 651,60 $.
 const righini = {
@@ -44,4 +44,17 @@ test('courrier : corps en paragraphes, pas de tableau de prix', () => {
   assert.match(html, /<p>Premier\.<\/p>/);
   assert.match(html, /<p>Deuxième\.<\/p>/);
   assert.ok(!html.includes('TOTAL GÉNÉRAL'));
+});
+
+test('liste collée : format libre et format tableau reconnus', () => {
+  const { lignes, erreurs } = parseListe(`Bloc 15x20x40 : 140 pcs à 1 $
+Ciment maçonnerie 4 sacs à 12 $
+Caillasse | t | 1,13 | 40
+Texte sans chiffres`);
+  assert.equal(lignes.length, 3);
+  assert.deepEqual(lignes[0], { designation: 'Bloc 15x20x40', unite: 'pcs', qte: '140', pu: '1' });
+  assert.equal(lignes[1].designation, 'Ciment maçonnerie');
+  assert.equal(lignes[1].qte, '4');
+  assert.equal(lignes[2].qte, '1,13');
+  assert.deepEqual(erreurs, ['Texte sans chiffres']);
 });

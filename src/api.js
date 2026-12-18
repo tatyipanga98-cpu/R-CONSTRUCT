@@ -30,6 +30,18 @@ export function createApi(sb, cfg) {
       return data;
     },
     listDocuments: () => run(sb.from('documents').select('id,type,numero,date_doc,destinataire,objet,devise,total,contenu').order('created_at', { ascending: false }).limit(200)),
+    // Extraction IA : renvoie des lignes à vérifier, rien n'est enregistré.
+    async extractDevis(texte) {
+      const { data } = await sb.auth.getSession();
+      const res = await fetch(`${cfg.url}/functions/v1/extract-devis`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: `Bearer ${data.session?.access_token ?? cfg.key}` },
+        body: JSON.stringify({ texte })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `Erreur serveur (${res.status})`);
+      return json;
+    },
     saveDocument: doc => run(sb.from('documents').insert(doc).select('id').single()),
 
     // ----- Connexion -----
