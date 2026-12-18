@@ -1,0 +1,13 @@
+{
+  "brand": {"name":"R-CONSTRUCT","tagline":"L’Art de Bâtir","positioning":"Une entreprise qui assume ce qu’elle construit"},
+  "colors": {
+    "primary":"#13426A","primaryDeep":"#0D2E4A","gold":"#B8963E","goldAccessible":"#8B6F2E",
+    "background":"#FAFAF7","surface":"#FFFFFF","slate":"#1C2937","muted":"#626C75",
+    "sand":"#E8E4DC","success":"#2F6B4A","error":"#A83232"
+  },
+  "typography": {"display":{"family":"Cormorant Garamond","weights":[600,700]},"body":{"family":"Inter","weights":[400,500,600]}},
+  "layout": {"maxWidth":1280,"columns":12,"desktopGutter":32,"mobileGutter":24,"sectionPaddingDesktop":96,"sectionPaddingMobile":64},
+  "breakpoints":{"sm":640,"md":768,"lg":1024,"xl":1280},
+  "radius":{"button":4,"card":8},
+  "motion":{"microMs":200,"componentMs":300,"scrollMs":600,"reducedMotion":"disable non-essential motion"}
+}
