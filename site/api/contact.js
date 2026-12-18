@@ -7,7 +7,7 @@ module.exports=async function handler(req,res){
   const ip=String(req.headers['x-forwarded-for']||'unknown').split(',')[0].trim();
   const now=Date.now(), recent=(hits.get(ip)||[]).filter(t=>now-t<15*60*1000);
   if(recent.length>=5)return res.status(429).json({error:'Trop de demandes. Merci de réessayer dans quelques minutes.'});
-  const b=req.body||{};
+  recent.push(now);hits.set(ip,recent);\n  const b=req.body||{};
   if(b.website)return res.status(200).json({ok:true});
   const clean=v=>typeof v==='string'?v.trim():'';
   const name=clean(b.nom),phone=clean(b.telephone),email=clean(b.email),type=clean(b.typeProjet),place=clean(b.localisation),description=clean(b.description);
